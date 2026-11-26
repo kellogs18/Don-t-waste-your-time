@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { identificationJsonSchema, identificationSchema, parseIdentification } from "@/lib/gemini/schema";
+import { identificationJsonSchema, identificationSchema, parseIdentification } from "@/lib/identify/schema";
 
 const valid = {
   category: "Vêtements",
@@ -40,5 +40,17 @@ describe("parseIdentification", () => {
 describe("schemas stay in sync", () => {
   it("JSON schema requires exactly the zod keys", () => {
     expect([...identificationJsonSchema.required].sort()).toEqual(Object.keys(identificationSchema.shape).sort());
+  });
+});
+
+describe("mistralJsonSchema", () => {
+  it("has no nullable unions, forbids extra keys, and keeps the same required keys", async () => {
+    const { mistralJsonSchema } = await import("@/lib/identify/schema");
+    for (const p of Object.values(mistralJsonSchema.properties) as { type: unknown; description?: string }[]) {
+      expect(Array.isArray(p.type)).toBe(false);
+      expect(p.description ?? "").not.toMatch(/\bnull\b/);
+    }
+    expect(mistralJsonSchema.additionalProperties).toBe(false);
+    expect([...mistralJsonSchema.required].sort()).toEqual(Object.keys(identificationSchema.shape).sort());
   });
 });

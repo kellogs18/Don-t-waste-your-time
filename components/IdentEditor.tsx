@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Identification } from "@/lib/gemini/schema";
+import type { Identification } from "@/lib/identify/schema";
 
 type TextField = "brand" | "model_or_line" | "item_type" | "category" | "size_if_visible" | "material" | "search_query_fr" | "search_query_en";
 

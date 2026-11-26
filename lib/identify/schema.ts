@@ -44,11 +44,38 @@ export const identificationJsonSchema = {
   ],
 } as const;
 
+// Mistral's docs don't cover nullable union types in strict mode, so its schema
+// uses plain strings ("" when unknown). parseIdentification turns "" into null.
+function toMistralSchema() {
+  const properties: Record<string, unknown> = {};
+  for (const [key, prop] of Object.entries(identificationJsonSchema.properties)) {
+    const p = prop as { type: unknown; description?: string };
+    if (Array.isArray(p.type)) {
+      properties[key] = {
+        ...p,
+        type: "string",
+        // Drop the "null si inconnu." sentence; replace with the empty-string rule.
+        description: `${(p.description ?? "").replace(/\s*null[^.]*\./g, "")} Chaîne vide "" si inconnu.`.trim(),
+      };
+    } else {
+      properties[key] = p;
+    }
+  }
+  return {
+    type: "object",
+    properties,
+    required: [...identificationJsonSchema.required],
+    additionalProperties: false,
+  };
+}
+
+export const mistralJsonSchema = toMistralSchema();
+
 export const IDENTIFY_PROMPT = `Tu aides un revendeur dans une friperie en France.
 Identifie l'article sur les photos (1 à 3 photos du même article: vue d'ensemble, étiquette, détails).
 Règles:
 - Lis les étiquettes quand elles sont visibles; n'invente jamais une marque, une taille ou une matière.
-- Si la marque n'est pas identifiable, mets null et baisse la confiance.
+- Si la marque n'est pas identifiable, laisse le champ vide (null ou "") et baisse la confiance.
 - confidence_0_1 reflète ta certitude sur marque + modèle, pas sur la catégorie.
 - Les requêtes de recherche doivent ressembler à un titre d'annonce: marque, modèle, type. Sans taille, sans état, sans couleur sauf si elle définit le modèle.
 Réponds uniquement avec le JSON demandé.`;

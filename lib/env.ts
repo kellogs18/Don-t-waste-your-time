@@ -1,5 +1,6 @@
 import "server-only";
-import type { GeminiPrices } from "@/lib/cost";
+import type { TokenPrices } from "@/lib/cost";
+import { isProvider, type Provider } from "@/lib/identify/types";
 
 // Server env access. Missing values throw so routes fail closed.
 
@@ -15,6 +16,12 @@ function requiredNumber(name: string): number {
   return n;
 }
 
+export function identifyProvider(): Provider {
+  const v = (process.env.IDENTIFY_PROVIDER ?? "gemini").trim();
+  if (!isProvider(v)) throw new Error(`IDENTIFY_PROVIDER must be gemini or mistral, got "${v}"`);
+  return v;
+}
+
 export function geminiEnv() {
   return {
     apiKey: required("GEMINI_API_KEY"),
@@ -23,10 +30,18 @@ export function geminiEnv() {
   };
 }
 
-export function geminiPrices(): GeminiPrices {
+export function mistralEnv() {
   return {
-    inputUsdPerMTok: requiredNumber("GEMINI_PRICE_INPUT_USD_PER_MTOK"),
-    outputUsdPerMTok: requiredNumber("GEMINI_PRICE_OUTPUT_USD_PER_MTOK"),
+    apiKey: required("MISTRAL_API_KEY"),
+    model: required("MISTRAL_MODEL"),
+  };
+}
+
+export function providerPrices(provider: Provider): TokenPrices {
+  const prefix = provider === "gemini" ? "GEMINI" : "MISTRAL";
+  return {
+    inputUsdPerMTok: requiredNumber(`${prefix}_PRICE_INPUT_USD_PER_MTOK`),
+    outputUsdPerMTok: requiredNumber(`${prefix}_PRICE_OUTPUT_USD_PER_MTOK`),
     usdToEur: requiredNumber("USD_TO_EUR"),
   };
 }

@@ -12,6 +12,17 @@ npm run dev                  # http://localhost:3000
 npm test                     # pricing / cost maths
 ```
 
+## Comparing identification providers (dev only)
+
+```bash
+npm run dev                                    # terminal 1, needs both providers' env vars
+npm run compare -- ./test-photos --out results.csv   # terminal 2
+```
+
+One image per item at the folder root, or one subfolder per item (up to 3 photos).
+Photos must be <= 1024 px (macOS: `sips -s format jpeg -Z 1024 *.HEIC *.jpg --out resized/`).
+The provider override header only works outside production builds.
+
 ## Database
 
 Run the SQL files in `supabase/migrations/` in order, in the Supabase SQL editor.

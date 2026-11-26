@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { appConfig, CONDITIONS, type ConditionId } from "@/config/app";
 import { compressImage } from "@/lib/image/compress";
-import type { Identification } from "@/lib/gemini/schema";
+import type { Identification } from "@/lib/identify/schema";
 import { IdentEditor } from "@/components/IdentEditor";
 
 type Photo = { blob: Blob; previewUrl: string };
@@ -11,7 +11,7 @@ type Photo = { blob: Blob; previewUrl: string };
 type IdentifyResponse = {
   identification: Identification;
   lowConfidence: boolean;
-  meta: { attempts: number; latencyMsGemini: number; latencyMsTotal: number; estCostEur: number };
+  meta: { provider: string; model: string; attempts: number; latencyMsProvider: number; latencyMsTotal: number; estCostEur: number };
 };
 
 export function ScanFlow() {
@@ -98,7 +98,7 @@ export function ScanFlow() {
         )}
         <IdentEditor value={ident} onChange={setIdent} defaultOpen={result.lowConfidence} />
         <p className="text-xs text-neutral-500">
-          {(result.meta.latencyMsTotal / 1000).toFixed(1)} s · {result.meta.attempts} appel(s) · ~
+          {result.meta.provider} · {(result.meta.latencyMsTotal / 1000).toFixed(1)} s · {result.meta.attempts} appel(s) · ~
           {result.meta.estCostEur.toFixed(4)} €
         </p>
         <p className="rounded-xl border border-dashed border-neutral-300 p-3 text-sm text-neutral-500 dark:border-neutral-700">

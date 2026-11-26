@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { appConfig } from "@/config/app";
-import { geminiCostEur, isOverCap } from "@/lib/cost";
+import { isOverCap, tokenCostEur } from "@/lib/cost";
 import { recordCost, monthCostEur } from "@/lib/costLedger";
-import { geminiPrices } from "@/lib/env";
-import { identifyItem, type PhotoInput } from "@/lib/gemini/identify";
+import { identifyProvider, providerPrices } from "@/lib/env";
+import { identifyItem } from "@/lib/identify";
+import { isProvider, type PhotoInput, type Provider } from "@/lib/identify/types";
 
 export const maxDuration = 60;
 
@@ -13,19 +14,28 @@ function fail(status: number, error: string, message: string) {
   return NextResponse.json({ error, message }, { status });
 }
 
+/** Provider from env; dev-only override header for scripts/compare-identify.ts. */
+function resolveProvider(request: Request): Provider {
+  const override = request.headers.get("x-identify-provider");
+  if (process.env.NODE_ENV !== "production" && isProvider(override)) return override;
+  return identifyProvider();
+}
+
 export async function POST(request: Request) {
   const started = Date.now();
 
   // 1. Config must be complete, otherwise cost tracking would be wrong.
+  let provider: Provider;
   let prices;
   try {
-    prices = geminiPrices();
+    provider = resolveProvider(request);
+    prices = providerPrices(provider);
   } catch (e) {
     console.error(e);
-    return fail(500, "config_missing", "Configuration des prix Gemini manquante.");
+    return fail(500, "config_missing", "Configuration du fournisseur d'identification manquante.");
   }
 
-  // 2. Monthly kill switch. Fails closed if the ledger is unreachable.
+  // 2. Monthly kill switch (all providers combined). Fails closed if the ledger is unreachable.
   try {
     const spent = await monthCostEur();
     if (isOverCap(spent, appConfig.costs.monthlyCapEur)) {
@@ -50,38 +60,45 @@ export async function POST(request: Request) {
     photos.push({ mimeType: f.type, base64: Buffer.from(await f.arrayBuffer()).toString("base64") });
   }
 
-  // 4. Call Gemini (with one retry inside identifyItem).
+  // 4. Call the provider (one retry on invalid output happens inside).
   let result;
   try {
-    result = await identifyItem(photos);
+    result = await identifyItem(provider, photos);
   } catch (e) {
-    console.error("gemini error", e);
-    return fail(502, "gemini_error", "L'identification a échoué. Réessaie.");
+    console.error(`${provider} error`, e);
+    return fail(502, "provider_error", "L'identification a échoué. Réessaie.");
   }
 
-  const costEur = geminiCostEur(result.usage, prices);
+  const costEur = tokenCostEur(result.usage, prices);
   await recordCost({
-    service: "gemini",
+    service: provider,
     estCostEur: costEur,
-    tokensIn: result.usage.promptTokens,
-    tokensOut: result.usage.outputTokens + result.usage.thoughtsTokens,
+    tokensIn: result.usage.inputTokens,
+    tokensOut: result.usage.outputTokens,
     latencyMs: result.latencyMs,
-    meta: { attempts: result.attempts, photos: photos.length, valid: !!result.identification },
+    meta: { model: result.model, attempts: result.attempts, photos: photos.length, valid: !!result.identification },
   });
 
+  const meta = {
+    provider,
+    model: result.model,
+    attempts: result.attempts,
+    latencyMsProvider: result.latencyMs,
+    latencyMsTotal: Date.now() - started,
+    estCostEur: costEur,
+  };
+
   if (!result.identification) {
-    return fail(422, "invalid_output", "Identification impossible. Saisis l'article à la main.");
+    return NextResponse.json(
+      { error: "invalid_output", message: "Identification impossible. Saisis l'article à la main.", meta },
+      { status: 422 },
+    );
   }
 
   return NextResponse.json({
     identification: result.identification,
     lowConfidence:
       result.identification.confidence_0_1 < appConfig.identification.lowConfidenceThreshold,
-    meta: {
-      attempts: result.attempts,
-      latencyMsGemini: result.latencyMs,
-      latencyMsTotal: Date.now() - started,
-      estCostEur: costEur,
-    },
+    meta,
   });
 }

@@ -1,26 +1,16 @@
 import "server-only";
 import { GoogleGenAI, type ThinkingLevel } from "@google/genai";
 import { geminiEnv } from "@/lib/env";
-import { sumUsage, type GeminiUsage } from "@/lib/cost";
+import { geminiUsage, sumUsage, ZERO_USAGE } from "@/lib/cost";
 import {
   IDENTIFY_PROMPT,
   identificationJsonSchema,
   parseIdentification,
   type Identification,
-} from "@/lib/gemini/schema";
+} from "@/lib/identify/schema";
+import type { IdentifyResult, PhotoInput } from "@/lib/identify/types";
 
-export type PhotoInput = { mimeType: string; base64: string };
-
-export type IdentifyResult = {
-  identification: Identification | null; // null = still invalid after retry
-  usage: GeminiUsage;
-  attempts: number;
-  latencyMs: number;
-};
-
-const ZERO: GeminiUsage = { promptTokens: 0, outputTokens: 0, thoughtsTokens: 0 };
-
-export async function identifyItem(photos: PhotoInput[]): Promise<IdentifyResult> {
+export async function identifyWithGemini(photos: PhotoInput[]): Promise<IdentifyResult> {
   const env = geminiEnv();
   const ai = new GoogleGenAI({ apiKey: env.apiKey });
   const started = Date.now();
@@ -35,7 +25,7 @@ export async function identifyItem(photos: PhotoInput[]): Promise<IdentifyResult
     },
   ];
 
-  let usage = ZERO;
+  let usage = ZERO_USAGE;
   let identification: Identification | null = null;
   let attempts = 0;
 
@@ -54,14 +44,9 @@ export async function identifyItem(photos: PhotoInput[]): Promise<IdentifyResult
           : {}),
       },
     });
-    const m = res.usageMetadata;
-    usage = sumUsage(usage, {
-      promptTokens: m?.promptTokenCount ?? 0,
-      outputTokens: m?.candidatesTokenCount ?? 0,
-      thoughtsTokens: m?.thoughtsTokenCount ?? 0,
-    });
+    usage = sumUsage(usage, geminiUsage(res.usageMetadata));
     identification = parseIdentification(res.text);
   }
 
-  return { identification, usage, attempts, latencyMs: Date.now() - started };
+  return { provider: "gemini", model: env.model, identification, usage, attempts, latencyMs: Date.now() - started };
 }

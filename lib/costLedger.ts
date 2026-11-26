@@ -11,7 +11,7 @@ export async function monthCostEur(): Promise<number> {
 }
 
 export async function recordCost(entry: {
-  service: "gemini" | "ebay";
+  service: "gemini" | "mistral" | "ebay";
   estCostEur: number;
   tokensIn?: number;
   tokensOut?: number;
