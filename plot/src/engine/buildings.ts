@@ -11,15 +11,15 @@ export interface BuildingMeta {
   type: BuildingType;
   name: string;
   emoji: string;
-  /** Okabe–Ito based, colour-blind safe; always paired with emoji + label. */
   color: string;
 }
 
+/** Cozy identities. Colour is never the only cue: each also has an illustration, emoji and label. */
 export const BUILDINGS: Record<BuildingType, BuildingMeta> = {
-  house: { type: 'house', name: 'House', emoji: '🏠', color: '#D55E00' },
-  farm: { type: 'farm', name: 'Farm', emoji: '🌾', color: '#E8C51C' },
-  park: { type: 'park', name: 'Park', emoji: '🌳', color: '#009E73' },
-  factory: { type: 'factory', name: 'Factory', emoji: '🏭', color: '#6E6E6E' },
-  market: { type: 'market', name: 'Market', emoji: '🏪', color: '#CC79A7' },
-  well: { type: 'well', name: 'Well', emoji: '⛲', color: '#0072B2' },
+  house: { type: 'house', name: 'House', emoji: '🏠', color: '#CF7F62' }, // warm terracotta
+  farm: { type: 'farm', name: 'Farm', emoji: '🌾', color: '#E3B95A' }, // soft golden yellow
+  park: { type: 'park', name: 'Park', emoji: '🌳', color: '#8FB584' }, // sage green
+  factory: { type: 'factory', name: 'Factory', emoji: '🏭', color: '#8C9BAA' }, // dusty blue-grey
+  market: { type: 'market', name: 'Market', emoji: '🏪', color: '#EC9A86' }, // muted coral
+  well: { type: 'well', name: 'Well', emoji: '⛲', color: '#AE9FD3' }, // soft lavender
 };

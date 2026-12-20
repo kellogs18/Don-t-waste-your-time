@@ -2,7 +2,15 @@ import { CELLS, type BuildingType, type Grid } from './buildings';
 import { CONFIG, HAND_SIZE, type ScoringConfig } from './config';
 import { buildDeck } from './deck';
 
-export type Mode = 'daily' | 'free';
+export type Mode = 'daily' | 'free' | 'challenge';
+
+/** The friend challenge a game was started from (self-reported, unverified). */
+export interface ChallengeInfo {
+  id: string;
+  name?: string;
+  msg?: string;
+  score?: number;
+}
 
 export interface Move {
   cell: number;
@@ -17,8 +25,9 @@ export interface GameState {
   mode: Mode;
   /** UTC date for daily games. */
   date?: string;
-  /** False for daily replays and free play. */
+  /** Only an official daily counts toward daily results and streaks. */
   official: boolean;
+  challenge?: ChallengeInfo;
   deck: BuildingType[];
   /** Number of cards drawn from deck so far (hand included). */
   drawn: number;
@@ -32,14 +41,15 @@ export const PLACEMENTS = CELLS;
 
 export function newGame(
   seed: string,
-  opts: { mode?: Mode; date?: string; official?: boolean; cfg?: ScoringConfig } = {},
+  opts: { mode?: Mode; date?: string; official?: boolean; challenge?: ChallengeInfo; cfg?: ScoringConfig } = {},
 ): GameState {
   const deck = buildDeck(seed, opts.cfg ?? CONFIG);
   return {
     seed,
     mode: opts.mode ?? 'free',
     date: opts.date,
-    official: opts.official ?? false,
+    official: opts.mode === 'daily' ? (opts.official ?? false) : false,
+    ...(opts.challenge ? { challenge: opts.challenge } : {}),
     deck,
     drawn: HAND_SIZE,
     hand: deck.slice(0, HAND_SIZE),

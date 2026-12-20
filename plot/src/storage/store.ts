@@ -1,40 +1,76 @@
-/** localStorage wrapper that never throws (private mode, quota, disabled storage). */
-const memory = new Map<string, string>();
-const PREFIX = 'plot.v1.';
+/**
+ * Namespaced localStorage wrapper that never throws (private mode, quota,
+ * disabled storage). Keys look like "plot.v1.<namespace>". If localStorage is
+ * unavailable we fall back to memory for the session.
+ */
+export const PREFIX = 'plot.v1.';
 
-function ls(): Storage | null {
+export interface Backend {
+  getItem(k: string): string | null;
+  setItem(k: string, v: string): void;
+  removeItem(k: string): void;
+  keys(): string[];
+}
+
+function memoryBackend(): Backend {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => void m.set(k, v),
+    removeItem: (k) => void m.delete(k),
+    keys: () => [...m.keys()],
+  };
+}
+
+function localBackend(): Backend | null {
   try {
     const s = globalThis.localStorage;
-    const k = PREFIX + '__probe';
-    s.setItem(k, '1');
-    s.removeItem(k);
-    return s;
+    if (!s) return null;
+    s.setItem(PREFIX + '__probe', '1');
+    s.removeItem(PREFIX + '__probe');
+    return {
+      getItem: (k) => s.getItem(k),
+      setItem: (k, v) => s.setItem(k, v),
+      removeItem: (k) => s.removeItem(k),
+      keys: () => Array.from({ length: s.length }, (_, i) => s.key(i)!).filter(Boolean),
+    };
   } catch {
     return null;
   }
 }
-const storage = ls();
+
+let backend: Backend = localBackend() ?? memoryBackend();
+
+/** Tests only. */
+export function setBackend(b: Backend | null) {
+  backend = b ?? memoryBackend();
+}
+export { memoryBackend };
 
 export function load<T>(key: string, fallback: T): T {
   try {
-    const raw = storage ? storage.getItem(PREFIX + key) : memory.get(PREFIX + key) ?? null;
+    const raw = backend.getItem(PREFIX + key);
     return raw == null ? fallback : (JSON.parse(raw) as T);
   } catch {
     return fallback;
   }
 }
 
-export function save(key: string, value: unknown): void {
-  const raw = JSON.stringify(value);
+/** Returns false if the write failed (usually quota). */
+export function save(key: string, value: unknown): boolean {
   try {
-    if (storage) storage.setItem(PREFIX + key, raw);
-    else memory.set(PREFIX + key, raw);
+    backend.setItem(PREFIX + key, JSON.stringify(value));
+    return true;
   } catch {
-    memory.set(PREFIX + key, raw);
+    return false;
   }
 }
 
 export function remove(key: string): void {
-  try { storage?.removeItem(PREFIX + key); } catch { /* ignore */ }
-  memory.delete(PREFIX + key);
+  try { backend.removeItem(PREFIX + key); } catch { /* ignore */ }
+}
+
+/** Remove every Plot key (reset all local data). */
+export function clearAll(): void {
+  for (const k of backend.keys()) if (k.startsWith(PREFIX)) { try { backend.removeItem(k); } catch { /* ignore */ } }
 }

@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="0" fill="#2f6b4f"/>
+  <rect width="512" height="512" rx="0" fill="#668F78"/>
   <g transform="translate(96 96)">
-    <rect x="0" y="0" width="96" height="96" rx="16" fill="#D55E00"/>
-    <rect x="112" y="0" width="96" height="96" rx="16" fill="#009E73" stroke="#fff" stroke-width="6"/>
-    <rect x="224" y="0" width="96" height="96" rx="16" fill="#E8C51C"/>
-    <rect x="0" y="112" width="96" height="96" rx="16" fill="#CC79A7"/>
-    <rect x="112" y="112" width="96" height="96" rx="16" fill="#0072B2"/>
-    <rect x="224" y="112" width="96" height="96" rx="16" fill="#D55E00"/>
-    <rect x="0" y="224" width="96" height="96" rx="16" fill="#f4efe6" opacity="0.35"/>
-    <rect x="112" y="224" width="96" height="96" rx="16" fill="#6E6E6E"/>
-    <rect x="224" y="224" width="96" height="96" rx="16" fill="#f4efe6" opacity="0.35"/>
+    <rect x="0" y="0" width="96" height="96" rx="16" fill="#CF7F62"/>
+    <rect x="112" y="0" width="96" height="96" rx="16" fill="#8FB584" stroke="#fff" stroke-width="6"/>
+    <rect x="224" y="0" width="96" height="96" rx="16" fill="#E3B95A"/>
+    <rect x="0" y="112" width="96" height="96" rx="16" fill="#EC9A86"/>
+    <rect x="112" y="112" width="96" height="96" rx="16" fill="#AE9FD3"/>
+    <rect x="224" y="112" width="96" height="96" rx="16" fill="#CF7F62"/>
+    <rect x="0" y="224" width="96" height="96" rx="16" fill="#F7F4EC" opacity="0.35"/>
+    <rect x="112" y="224" width="96" height="96" rx="16" fill="#8C9BAA"/>
+    <rect x="224" y="224" width="96" height="96" rx="16" fill="#F7F4EC" opacity="0.35"/>
   </g>
 </svg>

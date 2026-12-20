@@ -69,12 +69,12 @@ describe('streak', () => {
 
 describe('stats', () => {
   it('played/best/average/histogram', () => {
-    const recs = [50, 55, 61, 72].map((score, i) => ({ mode: 'daily' as const, date: `2027-01-0${i + 1}`, score, official: true }));
-    const st = computeStats(recs, (r) => r.official);
+    const st = computeStats([72, 50, 61, 55].map((score) => ({ score })));
     expect(st.played).toBe(4);
     expect(st.best).toBe(72);
     expect(st.average).toBe(59.5);
+    expect(st.median).toBe(58);
     expect(st.histogram.map((h) => [h.from, h.count])).toEqual([[50, 2], [60, 1], [70, 1]]);
-    expect(computeStats([], () => true)).toEqual({ played: 0, best: 0, average: 0, histogram: [] });
+    expect(computeStats([])).toEqual({ played: 0, best: 0, average: 0, median: 0, histogram: [] });
   });
 });

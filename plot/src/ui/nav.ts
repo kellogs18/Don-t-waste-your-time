@@ -1,0 +1,40 @@
+import type { GameState } from '../engine/game';
+import type { ChallengePayload } from '../social/challenge';
+import type { FinishOutcome, Slot } from '../storage/persist';
+
+/** Screen registry: screens register themselves here, which avoids import cycles. */
+export const nav = {
+  home: (): void => undefined,
+  play: (_slot: Slot, _s: GameState): void => undefined,
+  end: (_s: GameState, _o: FinishOutcome | null): void => undefined,
+  results: (): void => undefined,
+  gallery: (): void => undefined,
+  collection: (): void => undefined,
+  challengeIntro: (_p: ChallengePayload): void => undefined,
+  challengeFriend: (): void => undefined,
+  sendChallenge: (_seed: string, _score?: number): void => undefined,
+  rules: (): void => undefined,
+  settings: (): void => undefined,
+  startFree: (_seed?: string): void => undefined,
+  startDaily: (): void => undefined,
+  startReplay: (_date?: string): void => undefined,
+  startChallenge: (_p: ChallengePayload): void => undefined,
+};
+
+const root = () => document.getElementById('app')!;
+let current = '';
+
+export function show(el: HTMLElement, name: string) {
+  current = name;
+  // A new screen never sits under a stale dialog.
+  document.querySelectorAll('.modal-backdrop').forEach((m) => m.remove());
+  root().replaceChildren(el);
+  window.scrollTo(0, 0);
+  const heading = el.querySelector<HTMLElement>('h1');
+  if (heading) {
+    heading.setAttribute('tabindex', '-1');
+    heading.focus({ preventScroll: true });
+  }
+}
+
+export const currentScreen = () => current;
