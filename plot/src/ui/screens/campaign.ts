@@ -136,18 +136,25 @@ function chapterIntro(id: ChapterId) {
     if (other) {
       const o = CHAPTER_BY_ID[other.chapter as ChapterId];
       confirmModal('Leave the other town?', `You’re partway through ${o?.town ?? 'another chapter'}. Starting ${c.town} puts that town back to an empty map.`, `Start ${c.town}`, go);
+    } else if (resumable) {
+      confirmModal('Start this town over?', `Your ${resumable.moves.length} buildings in ${c.town} will be cleared. Goals and friendships you already earned are kept.`, 'Start over', go);
     } else go();
   };
+  const storyParts: (HTMLElement | null)[] = [
+      h('article', { class: 'letter', 'aria-label': 'A letter from Elias' }, ...c.letter.map((p) => h('p', {}, ...p.split('\n').flatMap((t, i) => (i ? [h('br'), t] : [t]))))),
+      h('p', { class: 'muted' }, c.background),
+      h('div', { class: 'char-card' }, portrait(c.featured, 64),
+        h('div', {}, h('strong', {}, ch.name), h('span', { class: 'muted small' }, ch.role), hearts(lv[c.featured]),
+          h('span', { class: 'small' }, ch.greetings[lv[c.featured]]))),
+      ...c.intro.map((l) => lineEl(l.who, lineText(l, lv))),
+  ];
   show(h('section', { class: 'screen chapter-intro' },
     header(`Chapter ${c.number}`, valley, 'Back to the valley'),
     h('h2', { class: 'center town-name' }, `${c.town}: ${c.title}`),
-    h('article', { class: 'letter', 'aria-label': 'A letter from Elias' }, ...c.letter.map((p) => h('p', {}, ...p.split('\n').flatMap((t, i) => (i ? [h('br'), t] : [t]))))),
-    h('p', { class: 'muted' }, c.background),
-    h('div', { class: 'char-card' }, portrait(c.featured, 64),
-      h('div', {}, h('strong', {}, ch.name), h('span', { class: 'muted small' }, ch.role), hearts(lv[c.featured]),
-        h('span', { class: 'small' }, ch.greetings[lv[c.featured]]))),
-    ...c.intro.map((l) => lineEl(l.who, lineText(l, lv))),
+    ...(st.chapters[id] ? [] : storyParts),
     goalsList(c, new Array(25).fill(null)),
+    // Replays lead with the goals; the letter and introductions fold away (Skip to goals on replays).
+    st.chapters[id] ? h('details', { class: 'replay-story' }, h('summary', {}, 'Read the letter and introductions again'), ...storyParts) : null,
     h('p', { class: 'muted small' }, 'Story goals are optional and never change your score. Finish the town to read on, whatever happens; meet the main mission to fully restore it.'),
     h('div', { class: 'row' },
       resumable ? h('button', { class: 'btn primary big', type: 'button', onclick: () => nav.play('campaign', resumable) }, `Continue · building ${resumable.moves.length + 1} of ${PLACEMENTS}`) : null,

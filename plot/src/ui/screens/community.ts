@@ -10,7 +10,7 @@ import { cleanText } from '../../social/challenge';
 import { h, toast } from '../dom';
 import { modal } from '../modal';
 import { nav, show } from '../nav';
-import { leagueBadge, tabbar } from '../shell';
+import { firstVisitCard, leagueBadge, tabbar } from '../shell';
 import { villageView } from './village';
 
 function editName() {
@@ -32,6 +32,7 @@ function community() {
   const games = r.wins + r.losses + r.draws;
   show(h('section', { class: 'screen community with-tabs' },
     h('div', { class: 'top' }, h('div', { class: 'brand-row' }, h('h1', { class: 'brand small' }, 'Community'))),
+    firstVisitCard('community', 'Community', 'Your profile, friend challenges and records live here. Everything stays on this device; features that need a server are listed at the bottom.'),
     h('section', { class: 'panel profile' },
       h('div', { class: 'panel-head' },
         h('div', {}, h('h2', {}, name ?? 'Your profile'), h('p', { class: 'muted small' }, v.name)),

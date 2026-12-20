@@ -5,6 +5,7 @@ import { getWallet } from '../meta/state';
 import { variantName } from '../engine/variants';
 import { h } from './dom';
 import { nav } from './nav';
+import { getSettings, setSettings } from '../storage/persist';
 
 export type Destination = 'battle' | 'village' | 'campaign' | 'cards' | 'community';
 const TABS: { id: Destination; icon: string; label: string; go: () => void }[] = [
@@ -58,4 +59,21 @@ export function rewardsBlock(m: MetaOutcome | null | undefined): HTMLElement | n
   for (const id of m.newCards) rows.push(h('li', { class: 'new-card' }, h('span', {}, `New card: ${variantName(id)}`), h('button', { class: 'link', type: 'button', onclick: () => nav.cards() }, 'see cards')));
   if (!rows.length) return null;
   return h('section', { class: 'rewards' }, h('h3', {}, 'Earned'), h('ul', {}, ...rows));
+}
+
+/** First-Visit Card pattern: a one-time, dismissible "what is this?" panel. */
+export function firstVisitCard(id: string, title: string, text: string): HTMLElement | null {
+  if ((getSettings().seenIntro ?? []).includes(id)) return null;
+  const el: HTMLElement = h('section', { class: 'panel first-visit', 'aria-label': title },
+    h('h2', {}, title), h('p', {}, text),
+    h('button', { class: 'btn small-btn', type: 'button', onclick: () => {
+      const s = getSettings();
+      setSettings({ ...s, seenIntro: [...new Set([...(s.seenIntro ?? []), id])] });
+      // Keep keyboard users in place: focus the next focusable control after the card.
+      const next = [...document.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input, [tabindex="0"]')]
+        .find((x) => !el.contains(x) && (el.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING));
+      el.remove();
+      next?.focus();
+    } }, 'Got it'));
+  return el;
 }

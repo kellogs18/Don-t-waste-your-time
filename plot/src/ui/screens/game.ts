@@ -14,6 +14,7 @@ import { tutorial } from './tutorial';
 import { chapterOf, lineEl, storyHook } from '../story-ui';
 import type { SpokenLine } from '../../story/engine';
 import { configFor } from '../../engine/variants';
+import { bestPlacement } from '../../engine/analysis';
 import { getRanked } from '../../meta/state';
 import { weekFromSeed } from '../../meta/weekly';
 
@@ -63,15 +64,34 @@ function play(slot: Slot, initial: GameState) {
   const deckEl = h('span', {}, '');
   const info = h('p', { class: 'info', 'aria-live': 'polite' }, '');
   const boardWrap = h('div', { class: 'board-wrap' });
-  const board = h('div', { class: 'board', role: 'group', 'aria-label': 'Your town, 5 by 5' });
+  const board = h('div', { class: 'board', role: 'group', 'aria-label': 'Your town, 5 by 5. Use arrow keys to move between lots.' });
+  // Roving tabindex: the board is one Tab stop; arrow keys / Home / End move between lots.
+  let rovingCell = 12;
   boardWrap.append(frame(board));
   const handEl = h('div', { class: 'hand', role: 'group', 'aria-label': 'Your hand' });
-  const undoBtn = h('button', { class: 'btn ghost small-btn', type: 'button', onclick: doUndo, 'aria-label': 'Undo last move' }, '↶ Undo');
+  const undoBtn = h('button', { class: 'btn ghost small-btn', type: 'button', onclick: doUndo, 'aria-label': 'Undo last move' }, '↶', h('span', { class: 'btn-label' }, ' Undo'));
+  // Assist: casual free play and story only. Never in ranked, daily (incl. practice), weekly or friend challenges.
+  const hintAllowed = (s.mode === 'free' && weekFromSeed(s.seed) == null) || s.mode === 'campaign';
+  let hinted: number | null = null;
+  const hintBtn = hintAllowed ? h('button', { class: 'icon-btn hint-btn', type: 'button', 'aria-label': 'Suggest a spot', title: 'Suggest a spot', onclick: () => suggest() }, '💡') : null;
 
   const tiles: HTMLButtonElement[] = [];
   for (let i = 0; i < CELLS; i++) {
-    const b = h('button', { class: 'tile', type: 'button' });
+    const b = h('button', { class: 'tile', type: 'button', tabindex: i === rovingCell ? '0' : '-1' });
     b.addEventListener('click', () => onTile(i));
+    b.addEventListener('keydown', (e) => {
+      const r = Math.floor(i / 5), c = i % 5;
+      const to = e.key === 'ArrowUp' ? (r > 0 ? i - 5 : i) : e.key === 'ArrowDown' ? (r < 4 ? i + 5 : i)
+        : e.key === 'ArrowLeft' ? (c > 0 ? i - 1 : i) : e.key === 'ArrowRight' ? (c < 4 ? i + 1 : i)
+        : e.key === 'Home' ? r * 5 : e.key === 'End' ? r * 5 + 4 : -1;
+      if (to < 0) return;
+      e.preventDefault();
+      tiles[rovingCell].tabIndex = -1;
+      rovingCell = to;
+      tiles[to].tabIndex = 0;
+      tiles[to].focus();
+    });
+    b.addEventListener('focus', () => { if (rovingCell !== i) { tiles[rovingCell].tabIndex = -1; rovingCell = i; b.tabIndex = 0; } });
     b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hover = i; update(); } });
     b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && hover === i) { hover = null; update(); } });
     b.addEventListener('focus', () => { if (b.matches(':focus-visible')) { hover = i; update(); } });
@@ -89,6 +109,7 @@ function play(slot: Slot, initial: GameState) {
       h('div', { class: 'score', 'aria-live': 'polite' }, h('span', { class: 'muted' }, 'Score '), scoreEl),
       h('div', { class: 'meta' }, turnEl, deckEl),
       story?.button ?? null,
+      hintBtn,
       undoBtn),
     boardWrap,
     info,
@@ -111,7 +132,8 @@ function play(slot: Slot, initial: GameState) {
   function update() {
     const res = scoreGrid(s.grid, cfg);
     scoreEl.textContent = String(res.total);
-    turnEl.textContent = `Building ${Math.min(s.moves.length + 1, PLACEMENTS)} of ${PLACEMENTS}`;
+    const n = Math.min(s.moves.length + 1, PLACEMENTS);
+    turnEl.replaceChildren(h('span', { class: 'turn-long' }, `Building ${n} of ${PLACEMENTS}`), h('span', { class: 'turn-short', 'aria-hidden': 'true' }, `${n}/${PLACEMENTS}`));
     deckEl.textContent = `${deckRemaining(s)} cards left`;
     const ds = deltas();
     const type = selected != null ? s.hand[selected] : null;
@@ -119,7 +141,7 @@ function play(slot: Slot, initial: GameState) {
     tiles.forEach((b, i) => {
       const t = s.grid[i];
       b.replaceChildren();
-      b.className = 'tile' + (justPlaced === i ? ' just-placed' : '');
+      b.className = 'tile' + (justPlaced === i ? ' just-placed' : '') + (hinted === i && !t ? ' hinted' : '');
       b.style.removeProperty('--c');
       if (t) {
         fillTile(b, t, res.cells[i]);
@@ -170,8 +192,22 @@ function play(slot: Slot, initial: GameState) {
   }
   const m = (t: keyof typeof BUILDINGS) => BUILDINGS[t].name;
 
+  function suggest() {
+    if (busy || isOver(s)) return;
+    const hand = selected != null ? [s.hand[selected]] : s.hand;
+    const best = bestPlacement(s.grid, hand, cfg);
+    if (!best) return;
+    if (selected == null) selected = s.hand.indexOf(best.type);
+    hinted = best.cell;
+    armed = null;
+    update();
+    const name = cfg.variants?.[best.type]?.name ?? BUILDINGS[best.type].name;
+    info.textContent = `Suggestion: ${name} at ${coord(best.cell)} (${signed(best.delta)}). It's the best spot right now; it doesn't plan ahead.`;
+  }
+
   function select(idx: number) {
     if (busy || idx >= s.hand.length) return;
+    hinted = null;
     selected = selected === idx ? null : idx;
     armed = null;
     update();
@@ -202,7 +238,7 @@ function play(slot: Slot, initial: GameState) {
     const e = explainPlacement(s.grid, cell, type, cfg);
     s = place(s, idx, cell);
     saveGame(slot, s);
-    selected = null; armed = null; hover = null;
+    selected = null; armed = null; hover = null; hinted = null;
     const fl = flavour(type, e);
     lastNote = `${signed(e.delta)}: ${explainText(type, e)}.` + (fl ? ` ${fl}` : '') + (s.moves.length === PLACEMENTS - 1 ? ' One more building to go.' : '');
     lastLine = story?.after(s) ?? null;
@@ -249,15 +285,21 @@ function play(slot: Slot, initial: GameState) {
   function onKey(e: KeyboardEvent) {
     if (!view.isConnected) { window.removeEventListener('keydown', onKey); return; }
     if (document.querySelector('.modal-backdrop, .tut-card')) return;
+    if (e.key === 'Escape') { selected = null; armed = null; update(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); doUndo(); return; }
+    // Single-character shortcuts can be switched off (WCAG 2.1.4) for speech-input users.
+    if (getSettings().keyShortcuts === false || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
     if (e.key >= '1' && e.key <= '3') select(Number(e.key) - 1);
-    else if (e.key === 'Escape') { selected = null; armed = null; update(); }
-    else if (e.key === 'u' || ((e.ctrlKey || e.metaKey) && e.key === 'z')) { e.preventDefault(); doUndo(); }
+    else if (e.key === 'u') { e.preventDefault(); doUndo(); }
   }
   window.addEventListener('keydown', onKey);
 
   update();
   show(view, 'game');
-  if (!getSettings().tutorialSeen) tutorial(view);
+  // The tutorial never runs over a ranked duel; first-timers there get a one-line tip instead.
+  if (!getSettings().tutorialSeen && s.mode !== 'ranked') tutorial(view);
+  else if (!getSettings().tutorialSeen && s.moves.length === 0) { lastNote = 'Tip: tap a building in your hand, then tap a lot. Each number shows the points that lot would add.'; update(); }
 }
 
 nav.play = play;

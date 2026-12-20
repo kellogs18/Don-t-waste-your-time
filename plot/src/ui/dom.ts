@@ -22,7 +22,8 @@ export function clear(el: Element) {
   while (el.firstChild) el.removeChild(el.firstChild);
 }
 
-export const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+/** Follows the in-app Reduce motion setting (which defaults to the device setting); see applyPrefs. */
+export const reducedMotion = () => document.documentElement.classList.contains('rm');
 
 export function signed(n: number): string {
   return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
@@ -38,5 +39,6 @@ export function toast(msg: string) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => el!.classList.remove('show'), 2200);
+  // Readable for everyone: at least 5 s, longer for longer messages (cognitive a11y: no fast auto-dismiss).
+  toastTimer = window.setTimeout(() => el!.classList.remove('show'), Math.min(10000, Math.max(5000, msg.length * 80)));
 }

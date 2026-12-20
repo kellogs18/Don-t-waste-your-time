@@ -102,7 +102,7 @@ function report(matchId: string, outcome: FinishOutcome | null) {
     h('h3', {}, 'Why'),
     h('ul', { class: 'facts' }, ...reasons(m).map((r) => h('li', {}, r))),
     h('table', { class: 'breakdown duel' },
-      h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, 'You'), h('th', {}, 'Rival'), h('th', {}, '±'))),
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, h('span', { class: 'sr-only' }, 'Building')), h('th', {}, 'You'), h('th', {}, 'Rival'), h('th', {}, '±'))),
       h('tbody', {}, ...rows.map((r) => h('tr', {},
         h('td', {}, r.type === 'well' ? 'Well bonuses' : plural(r.type)), h('td', {}, r.mine), h('td', {}, r.theirs),
         h('td', { class: r.diff > 0 ? 'pos' : r.diff < 0 ? 'neg' : '' }, signed(r.diff)))),

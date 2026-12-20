@@ -37,7 +37,21 @@ export const RECORDS_LIMIT = 5000;
 export type Slot = 'daily' | 'replay' | 'free' | 'challenge' | 'campaign' | 'ranked' | 'weekly';
 
 // ── settings ──
-export interface Settings { hints: boolean; tutorialSeen: boolean; displayName?: string }
+export type TextSize = 'standard' | 'large' | 'larger';
+export type MotionPref = 'system' | 'reduce' | 'full';
+export interface Settings {
+  hints: boolean;
+  tutorialSeen: boolean;
+  displayName?: string;
+  /** Accessibility (all presentation-only). */
+  textSize?: TextSize;
+  motion?: MotionPref;
+  cvAssist?: boolean;
+  /** Single-key shortcuts in a game (1–3 pick a card, U undo). Default on. */
+  keyShortcuts?: boolean;
+  /** First-Visit Cards already dismissed. */
+  seenIntro?: string[];
+}
 export const getSettings = (): Settings => ({ hints: true, tutorialSeen: false, ...load<Partial<Settings>>(NS.settings, {}) });
 export const setSettings = (s: Settings) => save(NS.settings, s);
 

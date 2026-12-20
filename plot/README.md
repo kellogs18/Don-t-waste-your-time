@@ -14,7 +14,7 @@ Requires Node 20+.
 cd plot
 npm install
 npm run dev        # http://localhost:5173 (also on your LAN, for testing on a phone)
-npm test           # 148 unit tests (Vitest)
+npm test           # 162 unit tests (Vitest)
 npm run typecheck
 npm run sim        # balance simulation, 10,000 games per bot (~15 s); see BALANCE.md
 npm run story:docs # regenerate CHAPTERS.md and CHARACTER_GUIDE.md from the story content
@@ -67,6 +67,32 @@ Five destinations: **Battle** (ranked duel, daily, weekly, free play, friend cha
 - **Economy:** Coins, Timber, Stone, Community Points, all configured in `src/meta/economy.ts`. No energy, no premium currency, no purchases.
 - **Cards:** 18 variants of the six buildings, earned through the story and leagues or crafted. **Free play only**: every competitive mode uses the base six.
 - **Online features** (accounts, real matchmaking, leaderboards, communities) are typed extension points in `src/social/online.ts`, shown in-app as not yet available.
+
+## UX and accessibility
+
+UX specs live in [`design/`](design/), written section by section with the ux-design workflow:
+- [Accessibility requirements](design/accessibility-requirements.md): **Comprehensive tier, WCAG 2.2 AA**, with the audit history.
+- [Interaction pattern library](design/ux/interaction-patterns.md).
+- [HUD](design/ux/hud.md).
+- Screen and flow specs:
+  - [Battle](design/ux/battle-home.md)
+  - [Ranked duel](design/ux/ranked-duel.md)
+  - [Village](design/ux/village.md)
+  - [Cards](design/ux/cards.md)
+  - [Story campaign](design/ux/story-campaign.md)
+  - [Community](design/ux/community.md)
+
+Player-facing accessibility options (Settings):
+- **Text size:** Standard / Large / Larger.
+- **Motion:** Like my device / Reduced / Full.
+- **Colour-vision assist:** ▲▼ and outline cues.
+- **Single-key shortcuts:** on/off.
+- **Score previews:** on, or a two-tap preview.
+
+Built-in support:
+- **Keyboard:** the board is one Tab stop with arrow-key navigation.
+- **Dialogs:** they trap focus and make the page behind inert.
+- **Contrast:** `tests/a11y-tokens.test.ts` enforces 4.5:1 contrast for every theme's text tokens.
 
 ## Story campaign: *The Valley That Forgot Its Name*
 

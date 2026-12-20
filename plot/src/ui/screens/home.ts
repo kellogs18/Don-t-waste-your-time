@@ -3,7 +3,8 @@ import { isOver, newGame, PLACEMENTS } from '../../engine/game';
 import { randomSeed } from '../../engine/rng';
 import type { ChallengePayload } from '../../social/challenge';
 import { MAX_FREEZES, streakStatus } from '../../storage/streak';
-import { getDailyResults, getStreak, loadGame, saveGame } from '../../storage/persist';
+import { getDailyResults, getRecords, getSettings, getStreak, loadGame, saveGame, setSettings } from '../../storage/persist';
+import { modal } from '../modal';
 import { h } from '../dom';
 import { currentScreen, nav, show } from '../nav';
 import { art } from '../tiles';
@@ -52,13 +53,21 @@ function home() {
     ? h('div', { class: 'row' },
         h('button', { class: 'btn', type: 'button', onclick: viewDaily }, 'See today’s city'),
         h('button', { class: 'btn ghost', type: 'button', onclick: () => startReplay() }, 'Practice this map'))
-    : h('button', { class: 'btn primary', type: 'button', onclick: startDaily },
+    : h('button', { class: 'btn primary', type: 'button', onclick: () => (getRecords().length === 0 && !inProgress ? dailyFirst() : startDaily()) },
         inProgress ? `Continue · building ${inProgress.moves.length + 1} of ${PLACEMENTS}` : 'Build today’s town');
 
+  const firstRun = getRecords().length === 0;
   const view = h('section', { class: 'screen home with-tabs' },
     h('div', { class: 'top' },
       h('div', { class: 'brand-row' }, h('div', { class: 'hero-art small' }, art('house'), art('park'), art('market')), h('h1', { class: 'brand small' }, 'Plot')),
       resourceBar()),
+
+    firstRun ? h('section', { class: 'panel learn' },
+      h('h2', {}, 'Learn to build'),
+      h('p', {}, 'Start with a practice town: a short guided game with nothing at stake. Place 25 buildings on a 5×5 plot and see how neighbours score.'),
+      freeInProgress
+        ? h('button', { class: 'btn primary big', type: 'button', onclick: () => nav.play('free', freeInProgress) }, `Continue practice · building ${freeInProgress.moves.length + 1}`)
+        : h('button', { class: 'btn primary big', type: 'button', onclick: startPractice }, '🌱 Start a practice town')) : null,
 
     h('section', { class: 'panel ranked' },
       h('div', { class: 'panel-head' },
@@ -69,8 +78,8 @@ function home() {
       h('p', { class: 'muted small' }, 'You and your rival get the same map and cards, base rules only. Offline rivals are computer players.'),
       duel
         ? h('button', { class: 'btn primary big', type: 'button', onclick: () => nav.play('ranked', duel) }, `Continue duel · building ${duel.moves.length + 1} of ${PLACEMENTS}`)
-        : h('button', { class: 'btn primary big', type: 'button', onclick: () => nav.rankedLobby() }, ranked.pending ? 'Back to your rival' : '⚔️ Find a rival'),
-      ranked.history.length ? h('button', { class: 'link', type: 'button', onclick: () => nav.battleReport(ranked.history[0].matchId, null) }, 'Last battle report') : null),
+        : h('button', { class: 'btn big' + (firstRun ? '' : ' primary'), type: 'button', onclick: () => (firstRun && !ranked.pending ? practiceFirst() : nav.rankedLobby()) }, ranked.pending ? 'Back to your rival' : '⚔️ Find a rival'),
+      ranked.history.length ? h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => nav.battleReport(ranked.history[0].matchId, null) }, '📜 Last battle report') : null),
 
     h('section', { class: 'panel daily' },
       h('div', { class: 'panel-head' },
@@ -109,6 +118,31 @@ function home() {
     tabbar('battle'),
   );
   show(view, 'home');
+}
+
+/** New players: a no-stakes practice town with the tutorial. */
+function startPractice() {
+  setSettings({ ...getSettings(), tutorialSeen: false });
+  const s = newGame(randomSeed(), { mode: 'free' });
+  saveGame('free', s);
+  nav.play('free', s);
+}
+
+function practiceFirst() {
+  let close = () => {};
+  close = modal('Play a practice town first?', h('div', { class: 'sheet' },
+    h('p', {}, 'Ranked duels win or lose trophies. A practice town takes a few minutes, has nothing at stake, and walks you through the rules.'),
+    h('button', { class: 'btn primary', type: 'button', onclick: () => { close(); startPractice(); } }, '🌱 Practice first'),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => { close(); nav.rankedLobby(); } }, 'I know the rules: find a rival')));
+}
+
+/** New players: the official daily counts once a day, so offer practice first. */
+function dailyFirst() {
+  let close = () => {};
+  close = modal('Practice before your daily?', h('div', { class: 'sheet' },
+    h('p', {}, 'Your first finished town today becomes your official daily result. A practice town first has nothing at stake and walks you through the rules.'),
+    h('button', { class: 'btn primary', type: 'button', onclick: () => { close(); startPractice(); } }, '🌱 Practice first'),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => { close(); startDaily(); } }, 'Play today’s official town')));
 }
 
 function viewDaily() {

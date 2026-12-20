@@ -9,8 +9,9 @@ import { doCraft, doSetLoadout, getCards, getVillage, getWallet } from '../../me
 import { h, toast } from '../dom';
 import { confirmModal } from '../modal';
 import { nav, show } from '../nav';
-import { costChips, resourceBar, tabbar } from '../shell';
+import { costChips, firstVisitCard, resourceBar, tabbar } from '../shell';
 import { art } from '../tiles';
+import { collectible, collectibleGrid } from '../collectible';
 
 function cards() {
   const st = getCards();
@@ -21,26 +22,23 @@ function cards() {
 
   const section = (t: BuildingType) => {
     const equipped = st.loadout[t];
-    const baseCard = h('li', { class: 'card-tile' + (!equipped ? ' equipped' : ''), style: `--c:${BUILDINGS[t].color}` },
-      art(t, 'card-art'),
-      h('strong', {}, BUILDINGS[t].name), h('span', { class: 'tag' }, 'Base card · all modes'),
-      h('span', { class: 'small' }, ruleText(t, CONFIG)),
-      !equipped ? h('span', { class: 'state' }, '✓ In use') : h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => { const l = { ...st.loadout }; delete l[t]; doSetLoadout(l); cards(); } }, 'Use base'));
+    const baseCard = collectible({
+      art: art(t, 'card-art'), name: BUILDINGS[t].name, tag: 'Base card · all modes', body: ruleText(t, CONFIG), color: BUILDINGS[t].color,
+      active: !equipped, activeLabel: 'In use',
+      action: equipped ? { label: 'Use base', aria: `Use the base ${BUILDINGS[t].name}`, onclick: () => { const l = { ...st.loadout }; delete l[t]; doSetLoadout(l); cards(); } } : undefined,
+    });
     const vs = VARIANTS.filter((v) => v.base === t).map((v) => {
       const has = !!st.owned[v.id];
       const on = equipped === v.id;
-      return h('li', { class: 'card-tile variant' + (on ? ' equipped' : '') + (has ? '' : ' locked'), style: `--c:${BUILDINGS[t].color}` },
-        art(t, 'card-art'),
-        h('strong', {}, v.rule.name), h('span', { class: 'tag' }, 'Variant · free play only'),
-        h('span', { class: 'small' }, v.rule.text),
-        h('span', { class: 'muted small' }, h('em', {}, v.flavour)),
-        has
-          ? on ? h('span', { class: 'state' }, '✓ Equipped') : h('button', { class: 'btn small-btn', type: 'button', onclick: () => { doSetLoadout({ ...st.loadout, [t]: v.id }); toast(`${v.rule.name} equipped for free play`); cards(); } }, 'Equip')
-          : h('div', { class: 'lock' },
-              h('span', { class: 'muted small' }, '🔒 ', unlockText(v.id)),
-              ws > 0 ? h('button', { class: 'btn ghost small-btn', type: 'button', disabled: affordable ? null : 'true', onclick: () => craft(v.id, v.rule.name) }, 'Craft ', costChips(cost)) : null));
+      return collectible({
+        art: art(t, 'card-art'), name: v.rule.name, tag: 'Variant · free play only', body: v.rule.text, note: v.flavour, color: BUILDINGS[t].color,
+        locked: has ? undefined : unlockText(v.id),
+        lockedAction: !has && ws > 0 ? h('button', { class: 'btn ghost small-btn', type: 'button', disabled: affordable ? null : 'true', 'aria-label': `Craft ${v.rule.name}`, onclick: () => craft(v.id, v.rule.name) }, 'Craft ', costChips(cost)) : null,
+        active: on, activeLabel: 'Equipped',
+        action: has && !on ? { label: 'Equip', aria: `Equip ${v.rule.name}`, onclick: () => { doSetLoadout({ ...st.loadout, [t]: v.id }); toast(`${v.rule.name} equipped for free play`); cards(); } } : undefined,
+      });
     });
-    return h('section', { class: 'card-group' }, h('h2', {}, BUILDINGS[t].name), h('ul', { class: 'card-grid' }, baseCard, ...vs));
+    return h('section', { class: 'card-group' }, h('h2', {}, BUILDINGS[t].name), collectibleGrid(`${BUILDINGS[t].name} cards`, [baseCard, ...vs]));
   };
 
   const craft = (id: VariantId, name: string) => confirmModal(`Craft ${name}?`, 'Crafting uses timber and stone from your village stores. Cards are never sold for money.', 'Craft', () => {
@@ -49,6 +47,7 @@ function cards() {
 
   show(h('section', { class: 'screen cards with-tabs' },
     h('div', { class: 'top' }, h('div', { class: 'brand-row' }, h('h1', { class: 'brand small' }, 'Cards')), resourceBar()),
+    firstVisitCard('cards', 'Building cards', 'Variants are alternative rules for one building type. Equip them to try new strategies in free play. Ranked, daily, weekly, friend and story games always use the six base cards.'),
     h('p', {}, h('strong', {}, `${owned} of ${VARIANTS.length} variants collected.`)),
     h('ul', { class: 'fine-print' },
       h('li', {}, 'Ranked duels, the daily, weekly and friend challenges, and the story always use the six base cards, so everyone has the same tools.'),

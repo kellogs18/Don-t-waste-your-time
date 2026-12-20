@@ -12,7 +12,7 @@ import { makeVisit, visitUrl, type VisitPayload } from '../../social/visit';
 import { h, toast } from '../dom';
 import { modal } from '../modal';
 import { nav, show } from '../nav';
-import { costChips, resourceBar, tabbar } from '../shell';
+import { costChips, firstVisitCard, resourceBar, tabbar } from '../shell';
 import { villageSvg } from '../village-art';
 import { siteUrl } from './end';
 import type { VillageState } from '../../meta/village';
@@ -96,8 +96,15 @@ function shareVisit() {
   const done = () => toast('Visit link copied');
   const nav2 = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
   if (typeof nav2.share === 'function') nav2.share({ title: v.name, text: `Come and visit ${v.name} in Plot`, url }).catch(() => undefined);
-  else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => toast(url));
-  else toast(url);
+  else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => showLink(url));
+  else showLink(url);
+}
+
+/** Fallback when the browser can't share or copy: the link stays on screen until dismissed. */
+function showLink(url: string) {
+  const input = h('input', { type: 'text', readonly: 'true', value: url, 'aria-label': 'Visit link' }) as HTMLInputElement;
+  modal('Your visit link', h('div', { class: 'sheet' }, h('p', {}, 'Copy this link and send it to a friend:'), input));
+  input.select();
 }
 
 function rename() {
@@ -119,6 +126,7 @@ function village() {
     h('div', { class: 'top' },
       h('div', { class: 'brand-row' }, h('h1', { class: 'brand small' }, v.name), h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Rename village', onclick: rename }, '✎')),
       resourceBar()),
+    firstVisitCard('village', 'Your village', 'It grows with every game you finish. Spend coins, timber and stone to build and upgrade; buildings pay out after each finished game. Nothing to wait for, and it never changes battle rules or scores.'),
     villageView(v, open, lotSheet),
     h('p', { class: 'center small' }, 'After every finished game: ', costChips(hv)),
     h('p', { class: 'muted small center' }, 'No timers: your village pays out whenever you finish a game. It never changes battle rules or scores.'),
@@ -130,9 +138,11 @@ function village() {
         h('p', { class: 'muted small' }, d.blurb),
         h('div', { class: 'lots' }, ...idx.map((i) => {
           const l = v.lots[i];
-          return h('button', { class: 'lot-btn', type: 'button', 'aria-label': lotName(v, i), onclick: () => lotSheet(i) },
+          // Visible text leads the accessible name (voice control: "tap House"); context follows for screen readers.
+          return h('button', { class: 'lot-btn', type: 'button', onclick: () => lotSheet(i) },
             l.building ? h('span', { class: 'swatch', style: `--c:${BUILDINGS_V[l.building].roof}`, 'aria-hidden': 'true' }) : null,
-            l.building ? `${BUILDINGS_V[l.building].name} ${'★'.repeat(l.level)}` : isOpen ? '+ Build' : 'Locked');
+            l.building ? h('span', {}, BUILDINGS_V[l.building].name, h('span', { 'aria-hidden': 'true' }, ` ${'★'.repeat(l.level)}`), h('span', { class: 'sr-only' }, `, level ${l.level}`)) : isOpen ? '+ Build' : 'Locked',
+            h('span', { class: 'sr-only' }, `, ${lotName(v, i).split(', ').pop()}`));
         })));
     }),
     station

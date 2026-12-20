@@ -6,6 +6,7 @@ import { artById, buildingArt } from '../art';
 import { h } from '../dom';
 import { nav, show } from '../nav';
 import { applyCosmetics } from '../theme';
+import { collectible, collectibleGrid } from '../collectible';
 
 function preview(c: Cosmetic): HTMLElement {
   const el = h('span', { class: `preview ${c.kind}`, 'data-id': c.id, 'aria-hidden': 'true' });
@@ -36,19 +37,18 @@ function collection() {
 
   const item = (c: Cosmetic) => {
     const has = own.has(c.id), active = isActive(c);
-    return h('button', {
-      class: 'item' + (has ? '' : ' locked') + (active ? ' active' : ''), type: 'button',
-      'aria-pressed': has ? String(active) : undefined, 'aria-disabled': has ? undefined : 'true',
-      onclick: () => choose(c),
-    },
-      preview(c),
-      h('span', { class: 'item-name' }, c.name),
-      h('span', { class: 'item-desc muted small' }, has ? (active ? (c.kind === 'decoration' ? '✓ Shown' : '✓ In use') : c.description) : `🔒 ${unlockHint(c.id) ?? ''}`));
+    const deco = c.kind === 'decoration';
+    return collectible({
+      art: preview(c), name: c.name, body: c.description,
+      locked: has ? undefined : unlockHint(c.id) ?? 'Locked',
+      active, activeLabel: deco ? 'Shown' : 'In use',
+      action: has && (deco || !active) ? { label: deco ? (active ? 'Hide' : 'Show') : 'Use', aria: `${deco ? (active ? 'Hide' : 'Show') : 'Use'} ${c.name}`, onclick: () => choose(c) } : undefined,
+    });
   };
 
   const section = (kind: CosmeticKind, title: string, note?: string) => h('section', {},
     h('h2', {}, title), note ? h('p', { class: 'muted small' }, note) : null,
-    h('div', { class: 'items' }, ...CATALOG.filter((c) => c.kind === kind).map(item)));
+    collectibleGrid(title, CATALOG.filter((c) => c.kind === kind).map(item)));
 
   show(h('section', { class: 'screen collection' },
     h('header', { class: 'bar' },
@@ -61,7 +61,7 @@ function collection() {
     section('background', 'Backgrounds'),
     h('section', {}, h('h2', {}, 'Building skins'),
       ...BUILDING_TYPES.map((b) => h('div', {}, h('h3', { class: 'sub' }, BUILDINGS[b].name),
-        h('div', { class: 'items' }, ...CATALOG.filter((c) => c.kind === 'skin' && c.building === b).map(item))))),
+        collectibleGrid(`${BUILDINGS[b].name} skins`, CATALOG.filter((c) => c.kind === 'skin' && c.building === b).map(item))))),
     section('decoration', 'Decorations', 'Pick as many as you like — they line the edges of your town.'),
   ), 'collection');
 }
