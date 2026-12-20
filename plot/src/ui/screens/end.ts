@@ -15,6 +15,7 @@ import { nav, show } from '../nav';
 import { shareSheet } from '../share';
 import { art, coord, distributionChips, staticBoard } from '../tiles';
 import { modeLabel } from './game';
+import type { ChapterId } from '../../story/types';
 import { renamePrompt } from './gallery';
 
 export const siteUrl = () => location.origin + location.pathname;
@@ -81,7 +82,7 @@ function end(s: GameState, outcome: FinishOutcome | null) {
         h('span', { class: 'loss' }, `(about ${c.loss} pts)`))))
     : h('p', { class: 'muted' }, 'Every building was the best immediate choice from your hand. Lovely planning.');
 
-  const cardLabel = s.mode === 'daily' && s.date ? `Daily #${dayNumber(s.date)}` : s.mode === 'challenge' ? 'Friend challenge' : 'Free play';
+  const cardLabel = s.mode === 'daily' && s.date ? `Daily #${dayNumber(s.date)}` : s.mode === 'challenge' ? 'Friend challenge' : s.mode === 'campaign' ? 'Story chapter' : 'Free play';
   const openShare = () => shareSheet(
     { label: cardLabel, name, score: res.total, grid: s.grid, distribution: dist, url: siteUrl() },
     shareText(s, res.total, siteUrl()));
@@ -98,14 +99,16 @@ function end(s: GameState, outcome: FinishOutcome | null) {
   } }, isInGallery(s) ? '✓ In gallery' : '🖼️ Save to gallery');
   if (saveBtn && isInGallery(s)) saveBtn.setAttribute('disabled', '');
 
-  const rematch = () => (s.mode === 'daily' && s.date ? nav.startReplay(s.date)
+  const rematch = () => (s.mode === 'campaign' && s.chapter ? nav.chapterIntro(s.chapter as ChapterId) : s.mode === 'daily' && s.date ? nav.startReplay(s.date)
     : s.mode === 'challenge' && s.challenge ? nav.startChallenge({ v: 1, seed: s.seed, id: s.challenge.id, name: s.challenge.name, score: s.challenge.score })
     : nav.startFree(s.seed));
 
   const countdown = h('span', { 'data-countdown': '' }, formatCountdown(msUntilNextDaily()));
   show(h('section', { class: 'screen end' },
     h('header', { class: 'bar' },
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back to menu', onclick: () => nav.home() }, '←'),
+      s.mode === 'campaign'
+        ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back to the chapter ending', onclick: () => nav.chapterEnd(s, null) }, '←')
+        : h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back to menu', onclick: () => nav.home() }, '←'),
       h('div', { class: 'title-block' }, h('span', { class: 'mini-brand' }, 'PLOT'), h('h1', { class: 'title' }, 'Your city is ready')),
       h('span', { class: 'icon-btn spacer' })),
     h('p', { class: 'muted center small' }, modeLabel(s)),
@@ -119,7 +122,7 @@ function end(s: GameState, outcome: FinishOutcome | null) {
       h('button', { class: 'btn', type: 'button', onclick: () => nav.sendChallenge(s.seed, res.total) }, '💌 Challenge a friend')),
     h('div', { class: 'row' },
       saveBtn,
-      h('button', { class: 'btn ghost', type: 'button', onclick: rematch }, s.mode === 'daily' ? '🔁 Practice this map' : '🔁 Rematch'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: rematch }, s.mode === 'daily' ? '🔁 Practice this map' : s.mode === 'campaign' ? '🔁 Replay chapter' : '🔁 Rematch'),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.startFree() }, '🎲 New city')),
     h('h2', {}, 'Where the points came from'),
     breakdown,

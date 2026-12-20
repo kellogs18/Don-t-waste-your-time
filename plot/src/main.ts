@@ -6,6 +6,7 @@ import './ui/screens/results';
 import './ui/screens/gallery';
 import './ui/screens/collection';
 import './ui/screens/rules';
+import './ui/screens/campaign';
 import { handleHash } from './ui/screens/challenge';
 import { nav } from './ui/nav';
 import { applyCosmetics } from './ui/theme';

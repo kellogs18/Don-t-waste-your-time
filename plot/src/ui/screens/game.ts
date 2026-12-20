@@ -11,6 +11,8 @@ import { explainText, flavour } from '../explain-text';
 import { nav, show } from '../nav';
 import { art, coord, fillTile, frame } from '../tiles';
 import { tutorial } from './tutorial';
+import { chapterOf, lineEl, storyHook } from '../story-ui';
+import type { SpokenLine } from '../../story/engine';
 
 export function modeLabel(s: GameState): string {
   if (s.mode === 'daily' && s.date) {
@@ -18,6 +20,8 @@ export function modeLabel(s: GameState): string {
     return `Daily #${dayNumber(s.date)} · ${d}${s.official ? '' : ' · practice'}`;
   }
   if (s.mode === 'challenge') return s.challenge?.name ? `Challenge from ${s.challenge.name}` : 'Friend challenge';
+  const ch = chapterOf(s);
+  if (ch) return `Chapter ${ch.number} · ${ch.town}`;
   return 'Free play';
 }
 
@@ -31,7 +35,9 @@ function progressLine(s: GameState): string {
 
 function play(slot: Slot, initial: GameState) {
   let s = initial;
-  if (isOver(s)) return nav.end(s, null);
+  if (isOver(s)) return s.mode === 'campaign' ? nav.chapterEnd(s, null) : nav.end(s, null);
+  const story = chapterOf(s) ? storyHook(s) : null;
+  let lastLine: SpokenLine | null = null;
   let selected: number | null = null;
   let hover: number | null = null;
   let armed: number | null = null; // two-tap confirm when hints are off
@@ -70,6 +76,7 @@ function play(slot: Slot, initial: GameState) {
     h('div', { class: 'scorebar' },
       h('div', { class: 'score', 'aria-live': 'polite' }, h('span', { class: 'muted' }, 'Score '), scoreEl),
       h('div', { class: 'meta' }, turnEl, deckEl),
+      story?.button ?? null,
       undoBtn),
     boardWrap,
     info,
@@ -136,10 +143,15 @@ function play(slot: Slot, initial: GameState) {
     undoBtn.disabled = !s.undoAvailable || busy;
 
     const focusCell = hover ?? armed;
-    if (isOver(s)) info.textContent = 'Your city is ready.';
+    if (isOver(s)) info.textContent = story ? 'Your town is ready. Let’s see what it became.' : 'Your city is ready.';
     else if (type && focusCell != null && !s.grid[focusCell]) {
       const e = explainPlacement(s.grid, focusCell, type);
       info.textContent = `Here: ${signed(e.delta)} — ${explainText(type, e)}` + (armed === focusCell ? '. Tap again to build.' : '');
+    } else if (lastLine) {
+      const el = lineEl(lastLine.who, lastLine.text, 32);
+      el.title = 'Tap to see goals and everything said so far';
+      el.addEventListener('click', () => story?.button.click());
+      info.replaceChildren(el);
     } else if (type) {
       info.textContent = `${m(type)}: ${ruleText(type)}` + (hints ? '' : ' Tap a lot to preview, tap again to build.');
     } else info.textContent = lastNote ?? progressLine(s);
@@ -181,6 +193,7 @@ function play(slot: Slot, initial: GameState) {
     selected = null; armed = null; hover = null;
     const fl = flavour(type, e);
     lastNote = `${signed(e.delta)}: ${explainText(type, e)}.` + (fl ? ` ${fl}` : '') + (s.moves.length === PLACEMENTS - 1 ? ' One more building to go.' : '');
+    lastLine = story?.after(s) ?? null;
     justPlaced = cell;
     window.setTimeout(() => { if (justPlaced === cell) justPlaced = null; }, 600);
     update();
@@ -196,13 +209,16 @@ function play(slot: Slot, initial: GameState) {
     const res = scoreGrid(s.grid);
     const outcome = recordFinished(s, res, utcDateKey());
     if (slot !== 'daily') clearGame(slot);
-    nav.end(s, outcome);
+    if (s.mode === 'campaign') nav.chapterEnd(s, outcome);
+    else nav.end(s, outcome);
   }
 
   function doUndo() {
     if (!s.undoAvailable || busy) return;
     s = undo(s);
     saveGame(slot, s);
+    story?.sync(s);
+    lastLine = null;
     selected = null; armed = null; lastNote = 'Last building taken back. (One undo per move.)';
     update();
   }

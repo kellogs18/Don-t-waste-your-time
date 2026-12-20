@@ -7,6 +7,10 @@ import { getDailyResults, getStreak, loadGame, saveGame } from '../../storage/pe
 import { h } from '../dom';
 import { currentScreen, nav, show } from '../nav';
 import { art } from '../tiles';
+import { CAMPAIGN_TITLE, CHAPTER_BY_ID } from '../../story/content';
+import { completedCount, finaleUnlocked, getCampaign, nextChapter } from '../../story/progress';
+import { portrait } from '../portraits';
+import type { ChapterId } from '../../story/types';
 
 let renderedDay = utcDateKey();
 
@@ -68,6 +72,8 @@ function home() {
       h('p', { class: 'muted' }, chInProgress.challenge.name ? `${chInProgress.challenge.name}’s map is waiting.` : 'A friend’s map is waiting.'),
       h('button', { class: 'btn', type: 'button', onclick: () => nav.play('challenge', chInProgress) }, `Continue · building ${chInProgress.moves.length + 1}`)) : null,
 
+    storyPanel(),
+
     h('section', { class: 'panel' },
       h('h2', {}, 'Free play'),
       h('p', { class: 'muted' }, 'A fresh deck whenever you like.'),
@@ -84,6 +90,28 @@ function home() {
       tab('⚙️', 'Settings', () => nav.settings())),
   );
   show(view, 'home');
+}
+
+function storyPanel() {
+  const st = getCampaign();
+  const done = completedCount(st);
+  const nextId = nextChapter(st);
+  const next = nextId ? CHAPTER_BY_ID[nextId] : null;
+  const saved = loadGame('campaign');
+  const cont = saved && !isOver(saved) && saved.moves.length > 0 && saved.chapter ? saved : null;
+  const contCh = cont ? CHAPTER_BY_ID[cont.chapter as ChapterId] : null;
+  const label = contCh ? `Continue ${contCh.town} · building ${cont!.moves.length + 1}`
+    : next ? (done === 0 ? 'Begin the story' : `Chapter ${next.number}: ${next.town}`)
+    : finaleUnlocked(st) ? (st.finaleSeen ? 'Visit the valley' : 'To the Festival of Lights') : 'Visit the valley';
+  const go = () => (cont ? nav.play('campaign', cont) : next ? nav.chapterIntro(next.id) : finaleUnlocked(st) && !st.finaleSeen ? nav.finale() : nav.valley());
+  return h('section', { class: 'panel story' },
+    h('div', { class: 'panel-head' },
+      h('div', {}, h('h2', {}, 'Story'), h('p', { class: 'muted small' }, CAMPAIGN_TITLE)),
+      portrait(next?.featured ?? contCh?.featured ?? 'elias', 44)),
+    h('p', { class: 'muted' }, done === 0 ? 'A retired stationmaster has written to you about seven quiet towns and a festival nobody has lit in years.' : `${done} of 7 towns visited.`),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn primary', type: 'button', onclick: go }, label),
+      done > 0 ? h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.valley() }, '🗺️ Valley map') : null));
 }
 
 const tab = (icon: string, label: string, onclick: () => void) =>

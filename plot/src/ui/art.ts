@@ -100,6 +100,7 @@ const ART: Record<string, string> = {
   'deco-flowers': svg(`${[12, 24, 36].map((x, i) => `<path d="M${x} 42V26" stroke="#7a9a5c" stroke-width="2"/><path d="M${x - 5} 20c0 6 10 6 10 0l-2.5 2-2.5-4-2.5 4z" fill="${['#e99a86', '#f4c66d', '#c8a2d8'][i]}"/>`).join('')}`),
   'deco-lamps': svg(`<path d="M24 42V14" stroke="#4d5a52" stroke-width="2.4"/><path d="M18 14h12l-2-6h-8z" fill="#4d5a52"/><circle cx="24" cy="12" r="6" fill="#f6d48a" opacity=".45"/><rect x="20" y="40" width="8" height="3" rx="1" fill="#4d5a52"/>`),
   'deco-fountains': svg(`<ellipse cx="24" cy="38" rx="14" ry="4" fill="#c9c0d9"/><ellipse cx="24" cy="36.5" rx="11" ry="2.5" fill="#8fc1dc"/><path d="M24 36V20M24 20c-3-5-8-4-9 2M24 20c3-5 8-4 9 2" fill="none" stroke="#8fc1dc" stroke-width="2" stroke-linecap="round"/>`),
+  'deco-lanterns': svg(`<path d="M4 10q20 8 40 0" stroke="#6b5a4a" stroke-width="1.4" fill="none"/>${[[12, 13, '#f2c46d'], [24, 15, '#e58e5e'], [36, 13, '#f2c46d']].map(([x, y, c]) => `<path d="M${x} ${y}v3" stroke="#6b5a4a"/><rect x="${Number(x) - 5}" y="${Number(y) + 3}" width="10" height="13" rx="5" fill="${c}"/><path d="M${Number(x) - 5} ${Number(y) + 9.5}h10" stroke="#fff6da" stroke-width=".8" opacity=".7"/><circle cx="${x}" cy="${Number(y) + 9.5}" r="8" fill="#ffe9a8" opacity=".25"/>`).join('')}`),
   'deco-benches': svg(`<rect x="8" y="24" width="32" height="4" rx="2" fill="#b4875c"/><rect x="8" y="31" width="32" height="4" rx="2" fill="#b4875c"/><path d="M12 35v7M36 35v7M12 28v3M36 28v3" stroke="#6b5a4a" stroke-width="2.4"/>`),
 };
 

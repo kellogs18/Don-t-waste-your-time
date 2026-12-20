@@ -7,6 +7,9 @@ export interface AchievementContext {
   dailiesCompleted: number;
   challengesCompleted: number;
   bestStreak: number;
+  /** Story campaign progress (0–7). Optional so older callers still type-check. */
+  chaptersCompleted?: number;
+  chaptersRestored?: number;
   /** The city just finished, if any. */
   last?: { grid: Grid; score: number };
 }
@@ -66,6 +69,9 @@ export const ACHIEVEMENTS: Achievement[] = [
       return parks.length >= 3 && parks.every((i) => cells[i] >= CONFIG.park.max);
     },
   },
+  { id: 'chapter-1', name: 'A letter answered', description: 'Finish the first chapter of the story.', reward: 'bg-meadow', check: (c) => (c.chaptersCompleted ?? 0) >= 1 },
+  { id: 'valley-lit', name: 'Festival of Lights', description: 'Finish all seven chapters of the story.', reward: 'deco-lanterns', check: (c) => (c.chaptersCompleted ?? 0) >= 7 },
+  { id: 'valley-restored', name: 'Lanthorn Vale', description: 'Fully restore all seven towns in the story.', reward: 'theme-lanthorn', check: (c) => (c.chaptersRestored ?? 0) >= 7 },
   {
     id: 'wishing-well', name: 'Wishing well', description: 'Have a single Well add 6 or more points.', reward: 'skin-well-fountain',
     check: (c) => { const g = lastGrid(c); if (!g) return false; const r = scoreGrid(g); return g.some((t, i) => t === 'well' && r.cells[i] >= 6); },

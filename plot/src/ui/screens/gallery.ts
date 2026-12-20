@@ -10,7 +10,7 @@ import { shareSheet } from '../share';
 import { distributionChips, staticBoard } from '../tiles';
 import { siteUrl } from './end';
 
-const label = (c: SavedCity) => (c.mode === 'daily' && c.day ? `Daily #${c.day}` : c.mode === 'challenge' ? 'Friend challenge' : 'Free play');
+const label = (c: SavedCity) => (c.mode === 'daily' && c.day ? `Daily #${c.day}` : c.mode === 'challenge' ? 'Friend challenge' : c.mode === 'campaign' ? 'Story chapter' : 'Free play');
 
 export function renamePrompt(current: string, onSave: (name: string) => void) {
   const input = h('input', { type: 'text', maxlength: 32, value: current, 'aria-label': 'City name' }) as HTMLInputElement;

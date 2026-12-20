@@ -7,7 +7,8 @@
     "preview": "vite preview --host",
     "test": "vitest run",
     "typecheck": "tsc",
-    "sim": "tsx sim/simulate.ts"
+    "sim": "tsx sim/simulate.ts",
+    "story:docs": "tsx scripts/story-docs.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

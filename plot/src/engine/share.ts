@@ -19,6 +19,7 @@ export function shareText(s: GameState, score: number, url?: string): string {
   let title: string;
   if (s.mode === 'daily' && s.date) title = `Plot #${dayNumber(s.date)}${s.official ? '' : ' (replay)'}`;
   else if (s.mode === 'challenge') title = 'Plot · friend challenge';
+  else if (s.mode === 'campaign') title = 'Plot · story chapter';
   else title = 'Plot · free play';
   return `${title} — ${score} pts\n${gridEmoji(s.grid)}${url ? '\n' + url : ''}`;
 }

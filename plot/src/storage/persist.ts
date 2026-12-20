@@ -10,6 +10,10 @@ import { achievementSource, freeSource, ownedSet } from '../cosmetics/entitlemen
 import type { DailyResult, Distribution, GameRecord, SavedCity } from './stats';
 import { EMPTY_STREAK, recordCompletion, type StreakState, type StreakUpdate } from './streak';
 import { load, remove, save } from './store';
+import { CHAPTER_BY_ID } from '../story/content';
+import { computeEnding, type Ending } from '../story/engine';
+import { completedCount, getCampaign, levels, recordChapter, restoredCount, saveCampaign } from '../story/progress';
+import type { ChapterId, CharacterId, Level } from '../story/types';
 
 /** Storage namespaces (each its own key). */
 export const NS = {
@@ -27,7 +31,7 @@ export const NS = {
 export const GALLERY_LIMIT = 200;
 export const RECORDS_LIMIT = 5000;
 
-export type Slot = 'daily' | 'replay' | 'free' | 'challenge';
+export type Slot = 'daily' | 'replay' | 'free' | 'challenge' | 'campaign';
 
 // ── settings ──
 export interface Settings { hints: boolean; tutorialSeen: boolean; displayName?: string }
@@ -138,10 +142,20 @@ export interface FinishOutcome {
   achievements: Achievement[];
   savedCity: SavedCity | null;
   dailyResult: DailyResult | null;
+  /** Campaign games only. */
+  chapter: ChapterOutcome | null;
+}
+
+export interface ChapterOutcome {
+  ending: Ending;
+  firstCompletion: boolean;
+  newlyRestored: boolean;
+  levelsBefore: Record<CharacterId, Level>;
+  levelsAfter: Record<CharacterId, Level>;
 }
 
 export function recordFinished(s: GameState, result: ScoreResult, today: string): FinishOutcome {
-  const out: FinishOutcome = { streak: null, achievements: [], savedCity: null, dailyResult: null };
+  const out: FinishOutcome = { streak: null, achievements: [], savedCity: null, dailyResult: null, chapter: null };
   const isOfficialDaily = s.mode === 'daily' && s.official && !!s.date;
 
   const records = getRecords();
@@ -167,13 +181,32 @@ export function recordFinished(s: GameState, result: ScoreResult, today: string)
     }
   }
 
+  if (s.mode === 'campaign' && s.chapter && s.chapter in CHAPTER_BY_ID) {
+    // Campaign progress lives in its own namespace; daily results and streaks are never touched.
+    const c = CHAPTER_BY_ID[s.chapter as ChapterId];
+    const before = getCampaign();
+    const ending = computeEnding(c, s.grid);
+    const after = recordChapter(before, ending, s.grid, new Date().toISOString());
+    saveCampaign(after);
+    out.chapter = {
+      ending,
+      firstCompletion: !before.chapters[c.id],
+      newlyRestored: ending.restored && !before.chapters[c.id]?.restored,
+      levelsBefore: levels(before),
+      levelsAfter: levels(after),
+    };
+  }
+
   const all = getRecords();
+  const campaign = getCampaign();
   const earned = getEarned();
   out.achievements = newlyEarned({
     citiesCompleted: all.length,
     dailiesCompleted: Object.keys(getDailyResults()).length,
     challengesCompleted: all.filter((r) => r.mode === 'challenge').length,
     bestStreak: getStreak().best,
+    chaptersCompleted: completedCount(campaign),
+    chaptersRestored: restoredCount(campaign),
     last: { grid: s.grid, score: result.total },
   }, earned);
   if (out.achievements.length) {

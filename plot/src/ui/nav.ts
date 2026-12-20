@@ -1,6 +1,7 @@
 import type { GameState } from '../engine/game';
 import type { ChallengePayload } from '../social/challenge';
 import type { FinishOutcome, Slot } from '../storage/persist';
+import type { ChapterId } from '../story/types';
 
 /** Screen registry: screens register themselves here, which avoids import cycles. */
 export const nav = {
@@ -19,6 +20,13 @@ export const nav = {
   startDaily: (): void => undefined,
   startReplay: (_date?: string): void => undefined,
   startChallenge: (_p: ChallengePayload): void => undefined,
+  // story campaign
+  valley: (): void => undefined,
+  chapterIntro: (_id: ChapterId): void => undefined,
+  chapterEnd: (_s: GameState, _o: FinishOutcome | null): void => undefined,
+  startChapter: (_id: ChapterId): void => undefined,
+  notebook: (): void => undefined,
+  finale: (): void => undefined,
 };
 
 const root = () => document.getElementById('app')!;

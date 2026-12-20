@@ -25,6 +25,7 @@ export const CATALOG: Cosmetic[] = [
   { id: 'theme-winter', kind: 'theme', name: 'Winter', description: 'Snowy lots and frosted paths.' },
   { id: 'theme-seaside', kind: 'theme', name: 'Seaside', description: 'Sandy plots and sea-glass blues.' },
   { id: 'theme-night', kind: 'theme', name: 'Night town', description: 'Lamplight on a quiet evening.' },
+  { id: 'theme-lanthorn', kind: 'theme', name: 'Lanthorn', description: 'Festival dusk: lantern gold on deep blue.' },
   // Building skins
   ...BUILDING_TYPES.map((b) => ({ id: `skin-${b}-classic`, kind: 'skin' as const, name: 'Classic', description: 'The original look.', building: b, free: true })),
   { id: 'skin-house-cottage', kind: 'skin', building: 'house', name: 'Thatched cottage', description: 'A round window and a straw roof.' },
@@ -39,6 +40,7 @@ export const CATALOG: Cosmetic[] = [
   { id: 'deco-lamps', kind: 'decoration', name: 'Street lamps', description: 'Warm lamps for the evening walk.' },
   { id: 'deco-fountains', kind: 'decoration', name: 'Fountains', description: 'A splash of water at the corners.' },
   { id: 'deco-paths', kind: 'decoration', name: 'Paths', description: 'Cobbled lanes between the lots.' },
+  { id: 'deco-lanterns', kind: 'decoration', name: 'Lanterns', description: 'Paper lanterns from the Festival of Lights.' },
   { id: 'deco-benches', kind: 'decoration', name: 'Benches', description: 'Somewhere to sit and admire your town.' },
   // Backgrounds
   { id: 'bg-sky', kind: 'background', name: 'Clear sky', description: 'A calm morning sky.', free: true },
@@ -46,6 +48,7 @@ export const CATALOG: Cosmetic[] = [
   { id: 'bg-hills', kind: 'background', name: 'Rolling hills', description: 'Green hills on the horizon.' },
   { id: 'bg-snow', kind: 'background', name: 'Snowfields', description: 'Quiet white fields.' },
   { id: 'bg-sea', kind: 'background', name: 'Sea view', description: 'Waves on the horizon.' },
+  { id: 'bg-meadow', kind: 'background', name: 'Valley meadow', description: 'The view from Willowbrook bend.' },
   { id: 'bg-stars', kind: 'background', name: 'Starry night', description: 'A sky full of stars.' },
 ];
 

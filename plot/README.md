@@ -14,9 +14,10 @@ Requires Node 20+.
 cd plot
 npm install
 npm run dev        # http://localhost:5173 (also on your LAN, for testing on a phone)
-npm test           # 71 unit tests (Vitest)
+npm test           # 112 unit tests (Vitest)
 npm run typecheck
 npm run sim        # balance simulation, 10,000 games per bot (~15 s); see BALANCE.md
+npm run story:docs # regenerate CHAPTERS.md and CHARACTER_GUIDE.md from the story content
 npm run build      # static site in dist/
 npm run preview    # serve dist/ at http://localhost:4173 (service worker active)
 ```
@@ -55,9 +56,19 @@ The build is a plain static folder (`dist/`) with relative paths. It works at a 
 - **Share cards:** 1080×1350 PNG drawn locally on a canvas. Shared via Web Share with files where supported, otherwise text share, clipboard copy or image download. Text fallback: `Plot #N — 64 pts` + 5 emoji rows.
 - **No leaderboards.** `src/social/leaderboard.ts` is a typed, clearly labelled extension point (`leaderboardProvider = null`) for a future connected version. The UI renders nothing leaderboard-related.
 
+## Story campaign: *The Valley That Forgot Its Name*
+
+Seven chapters, one per town along an old railway line, plus a finale (the Festival of Lights). Elias, a retired stationmaster, writes a letter before each chapter. Each town has a featured character, a main mission, two side goals, a personal request, up to three milestones and an ending built from the finished board: restored or recovering, a town identity (Farming / Market / Working / Garden / Family / Crossroads / Thriving), the character's reaction, true board facts, a fragment of the mystery and Elias's postscript.
+
+- **Writing:** [STORY_BIBLE.md](STORY_BIBLE.md) (world, tone, mystery, rules), [CHAPTERS.md](CHAPTERS.md) and [CHARACTER_GUIDE.md](CHARACTER_GUIDE.md). The last two are generated from `src/story/content` by `npm run story:docs`.
+- **Data-driven:** all text and goals are typed data in `src/story/content/`. Logic lives in `src/story/`: objective evaluator, town identity, board facts, narrative session (each line once, at most one per placement), endings, and campaign progress.
+- **Feasible by construction:** every chapter uses a fixed map. Tests run a local-search solver that proves all of a chapter's goals can be met *together* on that map, and that each goal on its own can be met on any deck. Goals only ask for building counts that every deck guarantees.
+- **Separate from the daily:** campaign games are never official, never touch daily results or streaks, and are stored under their own `campaign` key. Story goals and friendships never change scoring; friendships come only from goals met, never from points.
+- **Progress:** finishing a chapter at any result unlocks the next one and its fragment. Meeting the main mission marks the town Restored. Replays can only add goals met; they never double count.
+
 ## Cosmetics
 
-6 city themes, 6 backgrounds, an alternate skin per building, 6 decorations. All unlocked by **achievements** (cosmetic-only rewards) or free from the start. `src/cosmetics/entitlements.ts` defines an `EntitlementSource` interface: V1 has a `free` source and an `achievement` source. A future payment-backed source could implement the same interface. **There is no payment code, no purchase button, no loot boxes, no energy system, no ads.** The rules engine (`src/engine`) never imports cosmetics, so they can't affect scores or odds.
+7 city themes, 7 backgrounds, an alternate skin per building, 6 decorations. All unlocked by **achievements** (cosmetic-only rewards) or free from the start. `src/cosmetics/entitlements.ts` defines an `EntitlementSource` interface: V1 has a `free` source and an `achievement` source. A future payment-backed source could implement the same interface. **There is no payment code, no purchase button, no loot boxes, no energy system, no ads.** The rules engine (`src/engine`) never imports cosmetics, so they can't affect scores or odds.
 
 ## Architecture
 
@@ -66,14 +77,18 @@ src/engine/     pure rules: deck/PRNG, scoring, game state transitions, analysis
 src/storage/    namespaced localStorage (never throws; quota-aware), streak logic, stats, persistence
 src/social/     challenge links (encode/validate), leaderboard extension point
 src/cosmetics/  catalog, achievements, entitlements
+src/story/      campaign engine (objectives, identity, facts, session, endings, progress, solver)
+src/story/content/  all story text and goals, as typed data
 src/ui/         DOM screens, SVG art, share-card renderer, themes
 sim/            headless balance simulation
 tests/          Vitest: scoring (all buildings, edges/corners, Well ties), PRNG/deck determinism,
                 game length/undo, streaks across missed days + month/leap-year boundaries, challenge
-                validation, persistence (daily never overwritten, gallery quota), cosmetics, explanations
+                validation, persistence (daily never overwritten, gallery quota), cosmetics, explanations,
+                story content consistency + mystery, objectives, chapter feasibility, milestones,
+                endings, unlocking, campaign save/load
 ```
 
-Storage keys are `plot.v1.<namespace>`: `save.{daily,replay,free,challenge}`, `daily.results`, `stats.records`, `streak`, `gallery`, `cosmetics.owned`, `cosmetics.selected`, `achievements`, `settings`. Settings → *Reset all local data* removes them all (with confirmation).
+Storage keys are `plot.v1.<namespace>`: `save.{daily,replay,free,challenge,campaign}`, `campaign`, `daily.results`, `stats.records`, `streak`, `gallery`, `cosmetics.owned`, `cosmetics.selected`, `achievements`, `settings`. Settings → *Reset all local data* removes them all (with confirmation).
 
 Privacy: no backend, no accounts, no analytics, no tracking, no third-party requests. Everything stays on the device.
 
@@ -87,4 +102,6 @@ Privacy: no backend, no accounts, no analytics, no tracking, no third-party requ
 - **The "missed opportunities" analysis** is a one-step greedy comparison, an estimate rather than true regret, and the UI labels it that way.
 - **Emoji in the text share** render differently per platform. The image card uses the game's own SVG art.
 - **Fonts:** uses the system rounded font where available (SF Pro Rounded on Apple). No web font is bundled, to stay offline-first and light.
+- **Story on very small phones:** on iPhone SE–sized screens, an in-game line over ~130 characters is clipped to three lines; tapping it opens the full text in the goals panel.
+- **One campaign game in progress at a time.** Starting a different chapter mid-game resets the unfinished one (with a confirmation).
 - Tested in Chromium (desktop + mobile emulation). Not yet tested on real iOS Safari or Firefox devices.
