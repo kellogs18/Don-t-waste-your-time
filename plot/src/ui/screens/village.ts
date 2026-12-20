@@ -1,5 +1,5 @@
 import { utcDateKey } from '../../engine/daily';
-import { RESOURCE_META, scale } from '../../meta/economy';
+import { scale } from '../../meta/economy';
 import {
   BUILDING_ORDER, BUILDINGS_V, canBuild, canUpgrade, costFor, DISTRICTS, districtOpen, harvest, type VillageBuildingId,
 } from '../../meta/village';
@@ -14,6 +14,8 @@ import { modal } from '../modal';
 import { nav, show } from '../nav';
 import { costChips, firstVisitCard, resourceBar, tabbar } from '../shell';
 import { villageSvg } from '../village-art';
+import { icon } from '../icons';
+import { successPop } from '../motion';
 import { siteUrl } from './end';
 import type { VillageState } from '../../meta/village';
 
@@ -52,7 +54,7 @@ function lotSheet(i: number) {
   const w = getWallet();
   const p = prog();
   let close = () => {};
-  const done = (msg: string) => { close(); toast(msg); village(); };
+  const done = (msg: string) => { close(); toast(msg); justBuilt = i; village(); };
   let body: HTMLElement;
   if (l.building) {
     const d = BUILDINGS_V[l.building];
@@ -74,7 +76,7 @@ function lotSheet(i: number) {
   const district = DISTRICTS.find((x) => x.id === l.district)!;
   if (!districtOpen(district, v, p)) {
     close = modal(district.name, h('div', { class: 'sheet' }, h('p', {}, district.blurb), h('p', { class: 'muted' }, 'Opens when you ', district.requires.chapter ? 'finish that story chapter.' : 'progress further.'),
-      h('button', { class: 'btn', type: 'button', onclick: () => { close(); nav.valley(); } }, '🗺️ To the story')));
+      h('button', { class: 'btn', type: 'button', onclick: () => { close(); nav.valley(); } }, 'To the story')));
     return;
   }
   body = h('ul', { class: 'build-list' }, ...BUILDING_ORDER.filter((id) => id !== 'townhall').map((id: VillageBuildingId) => {
@@ -116,6 +118,9 @@ function rename() {
   input.focus();
 }
 
+/** Lot that was just built or upgraded, for the success pop after re-render. */
+let justBuilt: number | null = null;
+
 function village() {
   const v = getVillage();
   const p = prog();
@@ -134,7 +139,7 @@ function village() {
       const isOpen = open.has(d.id);
       const idx = v.lots.map((l, i) => (l.district === d.id ? i : -1)).filter((i) => i >= 0);
       return h('section', { class: 'district' + (isOpen ? '' : ' locked') },
-        h('h2', {}, d.name, isOpen ? '' : ' 🔒'),
+        h('h2', {}, d.name, isOpen ? null : icon('lock', 18, 'inline-lock'), isOpen ? null : h('span', { class: 'sr-only' }, ' (locked)')),
         h('p', { class: 'muted small' }, d.blurb),
         h('div', { class: 'lots' }, ...idx.map((i) => {
           const l = v.lots[i];
@@ -146,11 +151,16 @@ function village() {
         })));
     }),
     station
-      ? h('button', { class: 'btn', type: 'button', onclick: shareVisit }, '🚂 Share a visit link')
+      ? h('button', { class: 'btn', type: 'button', onclick: shareVisit }, 'Share a visit link')
       : h('p', { class: 'muted small center' }, 'Build a Railway Station to invite friends to visit.'),
-    h('p', { class: 'muted small center' }, `${RESOURCE_META.community.icon} Community Points come from parks, challenges and festivals.`),
     tabbar('village'),
   ), 'village');
+  if (justBuilt != null) {
+    const lot = justBuilt;
+    justBuilt = null;
+    const btn = document.querySelectorAll('.lot-btn')[lot];
+    if (btn) successPop(btn);
+  }
 }
 
 nav.village = village;

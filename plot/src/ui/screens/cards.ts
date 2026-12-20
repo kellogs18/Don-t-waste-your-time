@@ -13,6 +13,9 @@ import { costChips, firstVisitCard, resourceBar, tabbar } from '../shell';
 import { art } from '../tiles';
 import { collectible, collectibleGrid } from '../collectible';
 
+type CardFilter = 'all' | 'owned' | 'locked';
+let filter: CardFilter = 'all';
+
 function cards() {
   const st = getCards();
   const ws = levelOf(getVillage(), 'workshop');
@@ -30,15 +33,19 @@ function cards() {
     const vs = VARIANTS.filter((v) => v.base === t).map((v) => {
       const has = !!st.owned[v.id];
       const on = equipped === v.id;
+      if ((filter === 'owned' && !has) || (filter === 'locked' && has)) return null;
       return collectible({
-        art: art(t, 'card-art'), name: v.rule.name, tag: 'Variant · free play only', body: v.rule.text, note: v.flavour, color: BUILDINGS[t].color,
+        // The group heading and intro already say variants are free-play only; locked cards stay compact (no flavour line).
+        art: art(t, 'card-art'), name: v.rule.name, body: v.rule.text, note: has ? v.flavour : undefined, color: BUILDINGS[t].color,
         locked: has ? undefined : unlockText(v.id),
         lockedAction: !has && ws > 0 ? h('button', { class: 'btn ghost small-btn', type: 'button', disabled: affordable ? null : 'true', 'aria-label': `Craft ${v.rule.name}`, onclick: () => craft(v.id, v.rule.name) }, 'Craft ', costChips(cost)) : null,
         active: on, activeLabel: 'Equipped',
         action: has && !on ? { label: 'Equip', aria: `Equip ${v.rule.name}`, onclick: () => { doSetLoadout({ ...st.loadout, [t]: v.id }); toast(`${v.rule.name} equipped for free play`); cards(); } } : undefined,
       });
     });
-    return h('section', { class: 'card-group' }, h('h2', {}, BUILDINGS[t].name), collectibleGrid(`${BUILDINGS[t].name} cards`, [baseCard, ...vs]));
+    const items = [filter === 'locked' ? null : baseCard, ...vs].filter((x): x is HTMLElement => !!x);
+    if (!items.length) return null;
+    return h('section', { class: 'card-group' }, h('h2', {}, BUILDINGS[t].name, h('span', { class: 'group-note' }, 'base card + free-play variants')), collectibleGrid(`${BUILDINGS[t].name} cards`, items));
   };
 
   const craft = (id: VariantId, name: string) => confirmModal(`Craft ${name}?`, 'Crafting uses timber and stone from your village stores. Cards are never sold for money.', 'Craft', () => {
@@ -53,10 +60,20 @@ function cards() {
       h('li', {}, 'Ranked duels, the daily, weekly and friend challenges, and the story always use the six base cards, so everyone has the same tools.'),
       h('li', {}, 'Variants change the rules of one building in free play. Equip up to one per building type.'),
       h('li', {}, ws > 0 ? `Your Workshop (level ${ws}) can craft locked variants.` : 'Build a Workshop in your village to craft locked variants.')),
-    ...BUILDING_TYPES.map(section),
-    h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.collection() }, '🎨 Themes, skins and decorations'),
+    filterChips(owned),
+    ...(() => {
+      const groups = BUILDING_TYPES.map(section).filter(Boolean);
+      return groups.length ? groups : [h('p', { class: 'empty-note' }, filter === 'owned' ? 'No variants yet. Story chapters and leagues unlock them.' : 'Everything is unlocked. Nicely done.')];
+    })(),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.collection() }, 'Themes, skins and decorations'),
     tabbar('cards'),
   ), 'cards');
+}
+
+function filterChips(owned: number): HTMLElement {
+  const opts: [CardFilter, string][] = [['all', 'All'], ['owned', `Owned (${owned + 6})`], ['locked', `Locked (${VARIANTS.length - owned})`]];
+  return h('div', { class: 'chips filter-chips', role: 'group', 'aria-label': 'Show cards' }, ...opts.map(([id, label]) =>
+    h('button', { class: 'chip-btn' + (filter === id ? ' on' : ''), type: 'button', 'aria-pressed': String(filter === id), onclick: () => { filter = id; cards(); } }, label)));
 }
 
 nav.cards = cards;

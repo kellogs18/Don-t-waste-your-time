@@ -8,6 +8,7 @@ import { evaluate } from '../story/objectives';
 import { h } from './dom';
 import { modal } from './modal';
 import { portrait } from './portraits';
+import { icon } from './icons';
 
 export const chapterOf = (s: GameState): Chapter | null =>
   s.mode === 'campaign' && s.chapter && s.chapter in CHAPTER_BY_ID ? CHAPTER_BY_ID[s.chapter as ChapterId] : null;
@@ -60,7 +61,7 @@ export function storyHook(s: GameState) {
   const log: SpokenLine[] = [];
   const btn = h('button', { class: 'btn ghost small-btn goals-btn', type: 'button', 'aria-label': 'Story goals' }, '');
   let grid = s.grid;
-  const refresh = () => { btn.textContent = `🎯 ${goalsDone(c, grid)}/4`; btn.setAttribute('aria-label', `Story goals: ${goalsDone(c, grid)} of 4 done`); };
+  const refresh = () => { btn.replaceChildren(icon('target', 18), h('span', {}, `${goalsDone(c, grid)}/4`)); btn.setAttribute('aria-label', `Story goals: ${goalsDone(c, grid)} of 4 done`); };
   btn.addEventListener('click', () => {
     modal(`${c.town} · goals`, h('div', {},
       goalsList(c, grid),

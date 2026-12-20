@@ -11,7 +11,9 @@ import type { FinishOutcome } from '../../storage/persist';
 import { loadGame, saveGame } from '../../storage/persist';
 import { h, signed } from '../dom';
 import { nav, show } from '../nav';
-import { leagueBadge, rewardsBlock } from '../shell';
+import { leagueBadge, rewardsBlock, trophies } from '../shell';
+import { icon } from '../icons';
+import { countUp } from '../motion';
 import { coord, staticBoard } from '../tiles';
 
 const bar = (title: string) => h('header', { class: 'bar' },
@@ -48,17 +50,17 @@ function lobby() {
         h('strong', { class: 'rival-name' }, p.rival.name),
         h('span', { class: 'bot-tag' }, `Computer rival · ${p.rival.tierName}`),
         h('span', { class: 'muted small' }, p.rival.blurb),
-        h('span', {}, `🏆 ${p.rival.trophies} `, leagueBadge(p.rival.trophies)))),
+        h('span', { class: 'trophy-line' }, trophies(p.rival.trophies), leagueBadge(p.rival.trophies)))),
     h('div', { class: 'stakes' },
-      h('div', {}, h('span', { class: 'muted small' }, 'Win'), h('strong', { class: 'pos' }, `+${win} 🏆`)),
-      h('div', {}, h('span', { class: 'muted small' }, 'Lose'), h('strong', { class: 'neg' }, `${signed(loss)} 🏆`)),
-      h('div', {}, h('span', { class: 'muted small' }, 'You'), h('strong', {}, `🏆 ${st.trophies}`))),
+      h('div', {}, h('span', { class: 'muted small' }, 'Win'), h('strong', { class: 'pos stake-num' }, `+${win}`, icon('trophy', 18))),
+      h('div', {}, h('span', { class: 'muted small' }, 'Lose'), h('strong', { class: 'neg stake-num' }, signed(loss), icon('trophy', 18))),
+      h('div', {}, h('span', { class: 'muted small' }, 'You'), h('strong', { class: 'stake-num' }, trophies(st.trophies)))),
     h('ul', { class: 'fine-print' },
       h('li', {}, 'You both get the same map, the same 25 cards in the same order, and the base rules. No cards, levels or upgrades apply.'),
       h('li', {}, 'The rival sees only its own hand, never what’s coming next.'),
       h('li', {}, 'Once started, a duel stays open until you finish it, so there’s no rerolling a bad first hand.'),
       h('li', {}, `You can’t drop out of a league you’ve reached this season.`)),
-    h('button', { class: 'btn primary big', type: 'button', onclick: start }, resume ? `Continue · building ${resume.moves.length + 1} of ${PLACEMENTS}` : '⚔️ Start the duel'),
+    h('button', { class: 'btn primary big', type: 'button', onclick: start }, resume ? `Continue · building ${resume.moves.length + 1} of ${PLACEMENTS}` : 'Start the duel'),
   ), 'lobby');
 }
 
@@ -93,11 +95,11 @@ function report(matchId: string, outcome: FinishOutcome | null) {
     h('div', { class: 'verdict ' + m.outcome },
       h('h2', {}, HEADLINE[m.outcome]),
       h('div', { class: 'versus' },
-        h('div', {}, h('span', { class: 'muted small' }, 'You'), h('strong', { class: 'vs-num' }, m.myScore)),
+        h('div', {}, h('span', { class: 'muted small' }, 'You'), h('strong', { class: 'vs-num' }, countUp(m.myScore))),
         h('span', { class: 'vs' }, 'vs'),
-        h('div', {}, h('span', { class: 'muted small' }, `${m.rival.name} (computer)`), h('strong', { class: 'vs-num' }, m.rivalScore))),
-      h('p', {}, h('strong', {}, `${signed(m.delta)} 🏆`), ` → ${m.trophiesAfter} `, leagueBadge(m.trophiesAfter)),
-      after > before ? h('p', { class: 'promo' }, `🎉 Welcome to ${LEAGUES[after].name} league!`) : null,
+        h('div', {}, h('span', { class: 'muted small' }, `${m.rival.name} (computer)`), h('strong', { class: 'vs-num' }, countUp(m.rivalScore)))),
+      h('p', { class: 'trophy-line' }, h('strong', { class: 'stake-num' }, signed(m.delta), icon('trophy', 18)), h('span', {}, `→ ${m.trophiesAfter}`), leagueBadge(m.trophiesAfter)),
+      after > before ? h('p', { class: 'promo' }, `Welcome to ${LEAGUES[after].name} league!`) : null,
       m.delta === 0 && m.outcome === 'loss' ? h('p', { class: 'muted small' }, 'League floor reached: no trophies lost.') : null),
     h('h3', {}, 'Why'),
     h('ul', { class: 'facts' }, ...reasons(m).map((r) => h('li', {}, r))),
@@ -115,8 +117,8 @@ function report(matchId: string, outcome: FinishOutcome | null) {
       ? 'Match record checked on this device by replaying every placement from the seed. Online play would re-check it on a server.'
       : `Match record failed its check: ${m.record.validation.reason ?? 'unknown'}.`),
     h('div', { class: 'row' },
-      h('button', { class: 'btn primary', type: 'button', onclick: () => { beginRanked(utcDateKey(), m.rival); nav.rankedLobby(); } }, '🔁 Rematch'),
-      h('button', { class: 'btn', type: 'button', onclick: () => nav.rankedLobby() }, '⚔️ New rival'),
+      h('button', { class: 'btn primary', type: 'button', onclick: () => { beginRanked(utcDateKey(), m.rival); nav.rankedLobby(); } }, 'Rematch'),
+      h('button', { class: 'btn', type: 'button', onclick: () => nav.rankedLobby() }, 'New rival'),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.home() }, 'Done')),
   ), 'report');
 }

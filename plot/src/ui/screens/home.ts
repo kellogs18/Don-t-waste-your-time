@@ -12,7 +12,8 @@ import { getCards, getRanked, isClaimed, syncSeason } from '../../meta/state';
 import { daysLeftInSeason } from '../../meta/leagues';
 import { daysLeftInWeek, weekOf, weeklySeed, WEEKLY_TARGET } from '../../meta/weekly';
 import { variantName, type VariantId } from '../../engine/variants';
-import { leagueBadge, leagueMeter, resourceBar, tabbar } from '../shell';
+import { leagueBadge, leagueMeter, resourceBar, tabbar, trophies } from '../shell';
+import { icon } from '../icons';
 
 let renderedDay = utcDateKey();
 
@@ -67,27 +68,29 @@ function home() {
       h('p', {}, 'Start with a practice town: a short guided game with nothing at stake. Place 25 buildings on a 5×5 plot and see how neighbours score.'),
       freeInProgress
         ? h('button', { class: 'btn primary big', type: 'button', onclick: () => nav.play('free', freeInProgress) }, `Continue practice · building ${freeInProgress.moves.length + 1}`)
-        : h('button', { class: 'btn primary big', type: 'button', onclick: startPractice }, '🌱 Start a practice town')) : null,
+        : h('button', { class: 'btn primary big', type: 'button', onclick: startPractice }, 'Start a practice town')) : null,
 
     h('section', { class: 'panel ranked' },
       h('div', { class: 'panel-head' },
         h('div', {}, h('h2', {}, 'Ranked duel'), h('p', { class: 'muted small' }, `Season ${ranked.season} · ${daysLeftInSeason(today)} days left`)),
         leagueBadge(ranked.trophies, true)),
-      h('p', {}, h('strong', {}, `🏆 ${ranked.trophies}`), h('span', { class: 'muted' }, `  ·  ${ranked.wins}W ${ranked.losses}L${ranked.draws ? ` ${ranked.draws}D` : ''}`)),
+      ranked.wins + ranked.losses + ranked.draws
+        ? h('p', { class: 'trophy-line' }, trophies(ranked.trophies), h('span', { class: 'muted' }, `${ranked.wins} won · ${ranked.losses} lost${ranked.draws ? ` · ${ranked.draws} drawn` : ''}`))
+        : h('p', { class: 'trophy-line' }, trophies(ranked.trophies), h('span', { class: 'muted' }, 'No duels yet. Your first rival is waiting.')),
       leagueMeter(ranked.trophies),
       h('p', { class: 'muted small' }, 'You and your rival get the same map and cards, base rules only. Offline rivals are computer players.'),
       duel
         ? h('button', { class: 'btn primary big', type: 'button', onclick: () => nav.play('ranked', duel) }, `Continue duel · building ${duel.moves.length + 1} of ${PLACEMENTS}`)
-        : h('button', { class: 'btn big' + (firstRun ? '' : ' primary'), type: 'button', onclick: () => (firstRun && !ranked.pending ? practiceFirst() : nav.rankedLobby()) }, ranked.pending ? 'Back to your rival' : '⚔️ Find a rival'),
-      ranked.history.length ? h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => nav.battleReport(ranked.history[0].matchId, null) }, '📜 Last battle report') : null),
+        : h('button', { class: 'btn big' + (firstRun ? '' : ' primary'), type: 'button', onclick: () => (firstRun && !ranked.pending ? practiceFirst() : nav.rankedLobby()) }, ranked.pending ? 'Back to your rival' : 'Find a rival'),
+      ranked.history.length ? h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => nav.battleReport(ranked.history[0].matchId, null) }, 'Last battle report') : null),
 
     h('section', { class: 'panel daily' },
       h('div', { class: 'panel-head' },
         h('div', {}, h('h2', {}, `Daily challenge #${dayNumber(today)}`), h('p', { class: 'muted small' }, dateLabel)),
         h('span', { class: 'streak', title: 'Days in a row, and freeze tokens' },
-          h('span', { 'aria-label': `${st.current} day streak` }, `🔥 ${st.current}`),
+          h('span', { role: 'img', 'aria-label': `${st.current} day streak` }, icon('flame', 18), h('span', { 'aria-hidden': 'true' }, String(st.current))),
           h('span', { class: 'sep', 'aria-hidden': 'true' }, '·'),
-          h('span', { 'aria-label': `${streak.freezes} of ${MAX_FREEZES} freeze tokens` }, `❄️ ${streak.freezes}`))),
+          h('span', { role: 'img', 'aria-label': `${streak.freezes} of ${MAX_FREEZES} freeze tokens` }, icon('snow', 18), h('span', { 'aria-hidden': 'true' }, String(streak.freezes))))),
       result
         ? h('p', {}, 'Today you built ', h('strong', {}, result.name), ' — ', h('strong', {}, result.score), ' pts.')
         : h('p', { class: 'muted' }, 'Everyone gets the same 27 cards today. Your first finished town is your official one.'),
@@ -113,8 +116,8 @@ function home() {
       h('div', { class: 'row' },
         freeInProgress ? h('button', { class: 'btn', type: 'button', onclick: () => nav.play('free', freeInProgress) }, `Continue · building ${freeInProgress.moves.length + 1}`) : null,
         h('button', { class: 'btn' + (freeInProgress ? ' ghost' : ''), type: 'button', onclick: () => startFree() }, 'New city'),
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.cards() }, '🃏 Cards'),
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.challengeFriend() }, '💌 Challenge a friend'))),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.cards() }, 'Cards'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.challengeFriend() }, 'Challenge a friend'))),
     tabbar('battle'),
   );
   show(view, 'home');
@@ -132,7 +135,7 @@ function practiceFirst() {
   let close = () => {};
   close = modal('Play a practice town first?', h('div', { class: 'sheet' },
     h('p', {}, 'Ranked duels win or lose trophies. A practice town takes a few minutes, has nothing at stake, and walks you through the rules.'),
-    h('button', { class: 'btn primary', type: 'button', onclick: () => { close(); startPractice(); } }, '🌱 Practice first'),
+    h('button', { class: 'btn primary', type: 'button', onclick: () => { close(); startPractice(); } }, 'Practice first'),
     h('button', { class: 'btn ghost', type: 'button', onclick: () => { close(); nav.rankedLobby(); } }, 'I know the rules: find a rival')));
 }
 
@@ -141,7 +144,7 @@ function dailyFirst() {
   let close = () => {};
   close = modal('Practice before your daily?', h('div', { class: 'sheet' },
     h('p', {}, 'Your first finished town today becomes your official daily result. A practice town first has nothing at stake and walks you through the rules.'),
-    h('button', { class: 'btn primary', type: 'button', onclick: () => { close(); startPractice(); } }, '🌱 Practice first'),
+    h('button', { class: 'btn primary', type: 'button', onclick: () => { close(); startPractice(); } }, 'Practice first'),
     h('button', { class: 'btn ghost', type: 'button', onclick: () => { close(); startDaily(); } }, 'Play today’s official town')));
 }
 

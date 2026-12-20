@@ -3,6 +3,7 @@ import { challengeFromHash, challengeUrl, LIMITS, makeChallenge, type ChallengeP
 import { getSettings, setSettings } from '../../storage/persist';
 import { h, toast } from '../dom';
 import { modal } from '../modal';
+import { icon } from '../icons';
 import { nav, show } from '../nav';
 import { siteUrl } from './end';
 
@@ -41,12 +42,12 @@ function sendChallenge(seed: string, score?: number) {
       'share' in navigator ? h('button', { class: 'btn primary', type: 'button', onclick: async () => {
         const { url, text } = build();
         try { await navigator.share({ text, url }); } catch { /* cancelled */ }
-      } }, '📤 Share link') : null,
+      } }, 'Share link') : null,
       h('button', { class: 'btn' + ('share' in navigator ? ' ghost' : ' primary'), type: 'button', onclick: async () => {
         const { url, text } = build();
         try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Challenge link copied'); }
         catch { modal('Copy this link', h('textarea', { class: 'share-text', readonly: true, rows: 5 }, `${text}\n${url}`)); }
-      } }, '📋 Copy link')),
+      } }, 'Copy link')),
     h('p', { class: 'muted small' }, 'Scores in links are self-reported. Without a server, Plot can’t verify them — it’s all in good fun.')));
 }
 
@@ -59,7 +60,7 @@ function challengeIntro(p: ChallengePayload) {
       h('div', { class: 'title-block' }, h('span', { class: 'mini-brand' }, 'PLOT'), h('h1', { class: 'title' }, 'Friend challenge')),
       h('span', { class: 'icon-btn spacer' })),
     h('div', { class: 'panel center' },
-      h('p', { class: 'big-emoji', 'aria-hidden': 'true' }, '💌'),
+      icon('community', 48, 'big-icon'),
       h('h2', {}, `${who} sent you a map`),
       p.msg ? h('blockquote', {}, `“${p.msg}”`) : null,
       p.score != null ? h('p', {}, `Their town scored `, h('strong', {}, p.score), ' pts ', h('span', { class: 'muted small' }, '(self-reported)')) : null,

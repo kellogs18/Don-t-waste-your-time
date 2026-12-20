@@ -124,11 +124,11 @@ export async function shareSheet(d: CardData, text: string, extra?: HTMLElement)
   if (file && navigator.canShare?.({ files: [file] })) {
     actions.prepend(h('button', { class: 'btn primary', type: 'button', onclick: async () => {
       try { await navigator.share({ files: [file!], text }); } catch { /* cancelled */ }
-    } }, '📤 Share card'));
+    } }, 'Share card'));
   } else if ('share' in navigator) {
     actions.prepend(h('button', { class: 'btn primary', type: 'button', onclick: async () => {
       try { await navigator.share({ text }); } catch { /* cancelled */ }
-    } }, '📤 Share'));
+    } }, 'Share'));
   }
-  actions.append(h('button', { class: 'btn ghost', type: 'button', onclick: copyText }, '📋 Copy text'));
+  actions.append(h('button', { class: 'btn ghost', type: 'button', onclick: copyText }, 'Copy text'));
 }

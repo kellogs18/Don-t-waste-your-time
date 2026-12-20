@@ -70,7 +70,7 @@ export function villageSvg(v: VillageState, open: Set<string>, opts: { selected?
     const ground = !isOpen ? '#CFCBC0' : ['#CFE0BF', '#C6DCC8', '#DCD6BE', '#D6D2C6'][district];
     tiles.push(`<polygon class="lot-tile" data-lot="${i}" points="${diamond(cx, cy, TW / 2 - 2, TH / 2 - 1)}" fill="${ground}" stroke="${opts.selected === i ? '#343A35' : '#FFFFFF'}" stroke-width="${opts.selected === i ? 2 : 1}"/>`);
     if (l.building) things.push({ y: cy, svg: buildingSvg(l.building, l.level, cx, cy, festival) });
-    else if (!isOpen && i % 4 === 0) things.push({ y: cy, svg: `<text x="${cx}" y="${cy + 4}" font-size="12" text-anchor="middle">🔒</text>` });
+    else if (!isOpen && i % 4 === 0) things.push({ y: cy, svg: `<g transform="translate(${cx - 6} ${cy - 8})"><rect x="1.5" y="6" width="9" height="7.5" rx="1.6" fill="#E7E0D0" stroke="#5a5048" stroke-width="1.2"/><path d="M3.5 6V4.4a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="#5a5048" stroke-width="1.2"/></g>` });
   });
   things.sort((a, b) => a.y - b.y);
   const sky = festival ? '<rect width="400" height="330" fill="#E9E4F0"/>' : '';

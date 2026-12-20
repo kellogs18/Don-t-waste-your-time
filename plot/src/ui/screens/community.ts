@@ -1,6 +1,5 @@
 import { utcDateKey } from '../../engine/daily';
 import { VARIANTS } from '../../engine/variants';
-import { LEAGUES } from '../../meta/leagues';
 import { getCards, getRanked, getVillage } from '../../meta/state';
 import { levelOf, DISTRICTS } from '../../meta/village';
 import { ONLINE_FEATURES } from '../../social/online';
@@ -10,7 +9,7 @@ import { cleanText } from '../../social/challenge';
 import { h, toast } from '../dom';
 import { modal } from '../modal';
 import { nav, show } from '../nav';
-import { firstVisitCard, leagueBadge, tabbar } from '../shell';
+import { firstVisitCard, leagueBadge, leaguePill, tabbar } from '../shell';
 import { villageView } from './village';
 
 function editName() {
@@ -39,32 +38,32 @@ function community() {
         h('button', { class: 'btn ghost small-btn', type: 'button', onclick: editName }, name ? 'Rename' : 'Add a name')),
       h('div', { class: 'stats-row' },
         h('div', {}, h('span', { class: 'muted small' }, 'League'), leagueBadge(r.trophies)),
-        h('div', {}, h('span', { class: 'muted small' }, 'Best ever'), h('span', { class: 'league', style: `--lc:${LEAGUES[r.peakLeague].color}` }, `${LEAGUES[r.peakLeague].icon} ${LEAGUES[r.peakLeague].name}`)),
+        h('div', {}, h('span', { class: 'muted small' }, 'Best ever'), leaguePill(r.peakLeague)),
         h('div', {}, h('span', { class: 'muted small' }, 'Peak trophies'), h('strong', {}, r.peakTrophies)),
         h('div', {}, h('span', { class: 'muted small' }, 'Duels'), h('strong', {}, games ? `${r.wins}W ${r.losses}L${r.draws ? ` ${r.draws}D` : ''}` : '—')),
         h('div', {}, h('span', { class: 'muted small' }, 'Cards'), h('strong', {}, `${owned}/${VARIANTS.length}`))),
       museum
-        ? h('div', { class: 'museum' }, h('h3', {}, '🏛️ Museum'),
+        ? h('div', { class: 'museum' }, h('h3', {}, 'Museum'),
             r.seasons.length
-              ? h('ul', {}, ...r.seasons.slice().reverse().map((s) => h('li', {}, `Season ${s.season}: peak ${LEAGUES[s.peakLeague].icon} ${LEAGUES[s.peakLeague].name}`)))
+              ? h('ul', {}, ...r.seasons.slice().reverse().map((s) => h('li', {}, `Season ${s.season}: peak `, leaguePill(s.peakLeague))))
               : h('p', { class: 'muted small' }, 'Your season records will hang here.'))
         : h('p', { class: 'muted small' }, 'Build a Museum in your village to display your season records.')),
 
     h('section', { class: 'panel' },
       h('h2', {}, 'Play with friends'),
       h('p', { class: 'muted' }, 'Send a link: your friend plays the exact same map and cards. No trophies change hands.'),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn primary', type: 'button', onclick: () => nav.challengeFriend() }, '💌 Challenge a friend'),
-        h('button', { class: 'btn', type: 'button', onclick: () => nav.village() }, '🚂 Village visits'))),
+      h('div', { class: 'link-grid' },
+        h('button', { class: 'btn primary', type: 'button', onclick: () => nav.challengeFriend() }, 'Challenge a friend'),
+        h('button', { class: 'btn', type: 'button', onclick: () => nav.village() }, 'Village visits'))),
 
     h('section', { class: 'panel' },
       h('h2', {}, 'Your records'),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.results() }, '📊 Results'),
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.gallery() }, '🖼️ Gallery'),
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.collection() }, '🎨 Collection'),
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.rules() }, '? Rules'),
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.settings() }, '⚙️ Settings'))),
+      h('div', { class: 'link-grid' },
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.results() }, 'Results'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.gallery() }, 'Gallery'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.collection() }, 'Collection'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.rules() }, 'Rules'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.settings() }, 'Settings'))),
 
     h('section', { class: 'panel online' },
       h('h2', {}, 'Coming with online play'),
@@ -87,10 +86,10 @@ function visit(raw: string) {
       h('span', { class: 'icon-btn spacer' })),
     data.owner ? h('p', { class: 'center' }, `${data.owner}’s village`) : null,
     villageView(data.village, open),
-    h('p', { class: 'center' }, 'Best league: ', h('span', { class: 'league', style: `--lc:${LEAGUES[data.peakLeague].color}` }, `${LEAGUES[data.peakLeague].icon} ${LEAGUES[data.peakLeague].name}`), ` · ${data.cards} cards`),
+    h('p', { class: 'center' }, 'Best league: ', leaguePill(data.peakLeague), ` · ${data.cards} cards`),
     h('p', { class: 'muted small center' }, 'Shared by link, so these details are as sent and can’t be verified.'),
     h('div', { class: 'row' },
-      h('button', { class: 'btn primary', type: 'button', onclick: () => nav.village() }, '🏡 My village'),
+      h('button', { class: 'btn primary', type: 'button', onclick: () => nav.village() }, 'My village'),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.home() }, 'Play')),
   ), 'visit');
 }

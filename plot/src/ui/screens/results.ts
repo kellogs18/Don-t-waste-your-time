@@ -41,7 +41,7 @@ function results() {
     h('h2', {}, 'Daily challenges'),
     h('div', { class: 'stat-grid' },
       tile('Average', daily.played ? daily.average.toFixed(1) : '—'), tile('Median', daily.played ? daily.median : '—'), tile('Freezes', `${streak.freezes}/${MAX_FREEZES}`)),
-    h('p', { class: 'muted small' }, `Every 7 days in a row earns a ❄️ freeze (up to ${MAX_FREEZES}). If you miss a day, a freeze quietly covers it.`),
+    h('p', { class: 'muted small' }, `Every 7 days in a row earns a freeze (up to ${MAX_FREEZES}). If you miss a day, a freeze quietly covers it.`),
     histo(daily, 'Daily score histogram'),
     dailies.length ? h('ul', { class: 'recent' }, ...dailies.slice(0, 7).map((r) =>
       h('li', {}, h('span', {}, `#${r.day} · ${r.name}`), h('strong', {}, r.score)))) : null,
@@ -51,7 +51,7 @@ function results() {
     h('h2', {}, `Achievements · ${Object.keys(earned).length}/${ACHIEVEMENTS.length}`),
     h('p', { class: 'muted small' }, `Collection: ${CATALOG.filter((c) => own.has(c.id)).length}/${CATALOG.length} items. Achievements only unlock cosmetics — never anything that changes the game.`),
     h('ul', { class: 'achievements' }, ...ACHIEVEMENTS.map((a) => h('li', { class: a.id in earned ? 'earned' : '' },
-      h('span', { class: 'ach-icon', 'aria-hidden': 'true' }, a.id in earned ? '✨' : '○'),
+      h('span', { class: 'ach-icon', 'aria-hidden': 'true' }, a.id in earned ? '★' : '○'),
       h('span', {}, h('strong', {}, a.name), h('span', { class: 'muted small block' }, `${a.description} → ${BY_ID.get(a.reward)?.name}`)),
       h('span', { class: 'visually-hidden' }, a.id in earned ? 'Earned' : 'Not yet earned')))),
   ), 'results');

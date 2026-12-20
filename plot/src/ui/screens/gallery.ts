@@ -37,7 +37,7 @@ function openCity(c: SavedCity) {
     h('div', { class: 'row' },
       h('button', { class: 'btn primary', type: 'button', onclick: () => shareSheet(
         { label: label(c), name: c.name, score: c.score, grid: c.grid, distribution: c.distribution, url: siteUrl() },
-        `Plot · ${label(c)} — ${c.name}: ${c.score} pts\n${siteUrl()}`) }, '📤 Share card'),
+        `Plot · ${label(c)} — ${c.name}: ${c.score} pts\n${siteUrl()}`) }, 'Share card'),
       h('button', { class: 'btn danger-ghost', type: 'button', onclick: () => confirmModal('Delete this city?',
         `“${c.name}” will be removed from your gallery. Your scores and streak stay as they are.`, 'Delete', () => { removeFromGallery(c.id); close(); gallery(); }, true) }, 'Delete'))));
 }

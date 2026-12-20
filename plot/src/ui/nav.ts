@@ -2,6 +2,7 @@ import type { GameState } from '../engine/game';
 import type { ChallengePayload } from '../social/challenge';
 import type { FinishOutcome, Slot } from '../storage/persist';
 import type { ChapterId } from '../story/types';
+import { cascade } from './motion';
 
 /** Screen registry: screens register themselves here, which avoids import cycles. */
 export const nav = {
@@ -41,6 +42,9 @@ const root = () => document.getElementById('app')!;
 let current = '';
 
 export function show(el: HTMLElement, name: string) {
+  // Entrances play when arriving at a screen, never when the same screen re-renders.
+  if (name === current) el.classList.add('no-enter');
+  else cascade(el);
   current = name;
   // A new screen never sits under a stale dialog.
   document.querySelectorAll('.modal-backdrop').forEach((m) => m.remove());

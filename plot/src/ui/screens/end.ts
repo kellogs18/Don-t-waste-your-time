@@ -17,6 +17,7 @@ import { art, coord, distributionChips, staticBoard } from '../tiles';
 import { modeLabel } from './game';
 import { configFor } from '../../engine/variants';
 import { rewardsBlock } from '../shell';
+import { countUp } from '../motion';
 import type { ChapterId } from '../../story/types';
 import { renamePrompt } from './gallery';
 
@@ -39,12 +40,12 @@ function end(s: GameState, outcome: FinishOutcome | null) {
   const notes: HTMLElement[] = [];
   if (outcome?.streak) {
     const u = outcome.streak;
-    notes.push(h('p', { class: 'note' }, `🔥 ${u.reset ? 'A fresh streak begins: day 1' : `Day ${u.state.current} in a row`}`,
-      u.usedFreezes ? ` · a ❄️ freeze kept it going` : '', u.earnedFreeze ? ' · you earned a ❄️ freeze' : ''));
+    notes.push(h('p', { class: 'note' }, `${u.reset ? 'A fresh streak begins: day 1' : `Day ${u.state.current} in a row`}`,
+      u.usedFreezes ? ' · a freeze kept it going' : '', u.earnedFreeze ? ' · you earned a freeze' : ''));
   }
   if (outcome?.achievements.length) {
     notes.push(h('div', { class: 'note unlock' },
-      h('strong', {}, '✨ New in your collection'),
+      h('strong', {}, 'New in your collection'),
       h('ul', {}, ...outcome.achievements.map((a) => h('li', {}, `${a.name}: `, h('span', { class: 'muted' }, BY_ID.get(a.reward)?.name ?? '')))),
       h('button', { class: 'btn ghost small-btn', type: 'button', onclick: () => nav.collection() }, 'Open collection')));
   }
@@ -99,7 +100,7 @@ function end(s: GameState, outcome: FinishOutcome | null) {
     toast(dropped > 0 ? `Saved. Made room by removing ${dropped} oldest` : 'Saved to your gallery');
     saveBtn!.setAttribute('disabled', '');
     saveBtn!.textContent = '✓ In gallery';
-  } }, isInGallery(s) ? '✓ In gallery' : '🖼️ Save to gallery');
+  } }, isInGallery(s) ? '✓ In gallery' : 'Save to gallery');
   if (saveBtn && isInGallery(s)) saveBtn.setAttribute('disabled', '');
 
   const rematch = () => (s.mode === 'campaign' && s.chapter ? nav.chapterIntro(s.chapter as ChapterId) : s.mode === 'daily' && s.date ? nav.startReplay(s.date)
@@ -116,18 +117,18 @@ function end(s: GameState, outcome: FinishOutcome | null) {
       h('span', { class: 'icon-btn spacer' })),
     h('p', { class: 'muted center small' }, modeLabel(s)),
     h('div', { class: 'name-row' }, nameEl, renameBtn),
-    h('div', { class: 'final' }, h('span', { class: 'final-num' }, res.total), h('span', { class: 'muted' }, ' pts')),
+    h('div', { class: 'final' }, h('span', { class: 'final-num' }, countUp(res.total)), h('span', { class: 'muted' }, ' pts')),
     ...notes,
     rewardsBlock(outcome?.meta),
     staticBoard(s.grid, { cells: res.cells, marks, framed: true }),
     distributionChips(dist),
     h('div', { class: 'row' },
-      h('button', { class: 'btn primary', type: 'button', onclick: openShare }, '📤 Share city card'),
-      h('button', { class: 'btn', type: 'button', onclick: () => nav.sendChallenge(s.seed, res.total) }, '💌 Challenge a friend')),
+      h('button', { class: 'btn primary', type: 'button', onclick: openShare }, 'Share city card'),
+      h('button', { class: 'btn', type: 'button', onclick: () => nav.sendChallenge(s.seed, res.total) }, 'Challenge a friend')),
     h('div', { class: 'row' },
       saveBtn,
-      h('button', { class: 'btn ghost', type: 'button', onclick: rematch }, s.mode === 'daily' ? '🔁 Practice this map' : s.mode === 'campaign' ? '🔁 Replay chapter' : '🔁 Rematch'),
-      h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.startFree() }, '🎲 New city')),
+      h('button', { class: 'btn ghost', type: 'button', onclick: rematch }, s.mode === 'daily' ? 'Practice this map' : s.mode === 'campaign' ? 'Replay chapter' : 'Rematch'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.startFree() }, 'New city')),
     h('h2', {}, 'Where the points came from'),
     breakdown,
     h('h2', {}, 'Missed opportunities'),

@@ -17,6 +17,7 @@ import { nav, show } from '../nav';
 import { portrait } from '../portraits';
 import { goalsList, lineEl } from '../story-ui';
 import { rewardsBlock, tabbar } from '../shell';
+import { icon } from '../icons';
 import { staticBoard } from '../tiles';
 
 const IDENTITY_COLOR: Record<Identity, string> = {
@@ -32,9 +33,9 @@ const back = (label: string, to: () => void) => h('button', { class: 'icon-btn',
 const header = (title: string, onBack: () => void, backLabel = 'Back') =>
   h('header', { class: 'bar' }, back(backLabel, onBack),
     h('div', { class: 'title-block' }, h('span', { class: 'mini-brand' }, 'THE VALLEY'), h('h1', { class: 'title' }, title)),
-    h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Elias’s notebook', onclick: () => notebook() }, '📓'));
+    h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Elias’s notebook', onclick: () => notebook() }, icon('notebook', 24)));
 
-const hearts = (l: Level) => h('span', { class: 'hearts', 'aria-label': `${LEVEL_NAMES[l]} (${l} of 4)` }, '♥'.repeat(l) + '♡'.repeat(4 - l));
+const hearts = (l: Level) => h('span', { class: 'hearts', role: 'img', 'aria-label': `${LEVEL_NAMES[l]} (${l} of 4)` }, '♥'.repeat(l) + '♡'.repeat(4 - l));
 
 /** Valley map SVG. Static markup built from numbers and fixed colours only. */
 function mapSvg(st: CampaignState, opts: { festival?: boolean; highlight?: ChapterId | null } = {}): string {
@@ -97,7 +98,8 @@ function valley() {
   const next = nextChapter(st);
   const found = fragmentsFound(st);
   const named = found.includes('timetable');
-  const list = h('ol', { class: 'chapter-list' }, ...CHAPTERS.map((c) => {
+  const lockedCount = CHAPTERS.filter((c) => !isUnlocked(st, c.id)).length;
+  const list = h('ol', { class: 'chapter-list' }, ...CHAPTERS.filter((c) => isUnlocked(st, c.id)).map((c) => {
     const r = st.chapters[c.id];
     const open = isUnlocked(st, c.id);
     return h('li', { class: 'chapter-card' + (open ? '' : ' locked') + (c.id === next ? ' next' : '') },
@@ -108,13 +110,18 @@ function valley() {
         r ? h('span', { class: 'muted small' }, `${IDENTITY_NAME[r.last.identity]} · best ${r.best.score} pts · played ${r.plays}×`) : null),
       open ? h('button', { class: 'btn' + (c.id === next ? ' primary' : ' ghost'), type: 'button', onclick: () => chapterIntro(c.id) }, r ? 'Revisit' : 'Begin') : null);
   }));
+  // Locked chapters collapse into one row (ui-review #10) rather than repeating "Further down the line".
+  if (lockedCount) list.append(h('li', { class: 'chapter-card locked' },
+    h('span', { class: 'portrait blank', 'aria-hidden': 'true' }, icon('lock', 20)),
+    h('div', { class: 'grow' }, h('strong', {}, `${lockedCount} more ${lockedCount === 1 ? 'town' : 'towns'} further down the line`),
+      h('span', { class: 'muted small' }, 'Finish a chapter, any result, to travel on.'))));
   show(h('section', { class: 'screen valley with-tabs' },
     header('Valley map', () => nav.home(), 'Back to battle'),
     h('p', { class: 'story-title' }, CAMPAIGN_TITLE),
     h('p', { class: 'muted center small' }, CAMPAIGN_TAGLINE),
     mapEl(st),
     h('p', { class: 'center small' }, named ? h('span', {}, 'Its name is ', h('strong', {}, VALLEY_NAME), '.') : h('span', { class: 'muted' }, `Fragments found: ${found.length} of 7. The valley’s name is still a mystery.`)),
-    finaleUnlocked(st) ? h('div', { class: 'row' }, h('button', { class: 'btn primary big', type: 'button', onclick: () => finale() }, st.finaleSeen ? '🏮 Return to the Festival' : '🏮 To the Festival of Lights')) : null,
+    finaleUnlocked(st) ? h('div', { class: 'row' }, h('button', { class: 'btn primary big', type: 'button', onclick: () => finale() }, st.finaleSeen ? 'Return to the Festival' : 'To the Festival of Lights')) : null,
     list,
     h('p', { class: 'muted small center' }, 'Story chapters use fixed maps and base rules, and never affect your daily results, streak or ranked trophies. Finishing chapters unlocks cards and village districts.'),
     tabbar('campaign'),
@@ -189,14 +196,14 @@ function chapterEnd(s: GameState, outcome: FinishOutcome | null) {
     header(`${c.town}`, valley, 'Back to the valley'),
     h('p', { class: 'muted center small' }, `Chapter ${c.number} · ${c.title}`),
     h('div', { class: 'identity-badge', style: `--c:${IDENTITY_COLOR[e.identity]}` }, IDENTITY_NAME[e.identity]),
-    h('p', { class: 'outcome' + (e.restored ? ' restored' : '') }, e.restored ? '✨ ' : '', e.outcome),
+    h('p', { class: 'outcome' + (e.restored ? ' restored' : '') }, e.outcome),
     lineEl(c.featured, reactionText, 48),
     staticBoard(s.grid, { cells: res.cells, framed: true }),
     h('p', { class: 'center' }, h('strong', {}, res.total), ' pts ', h('button', { class: 'link', type: 'button', onclick: () => nav.end(s, null) }, 'score details')),
     e.facts.length ? h('div', {}, h('h3', {}, 'What you built'), h('ul', { class: 'facts' }, ...e.facts.map((f) => h('li', {}, f.text)))) : null,
     h('h3', {}, 'Goals'),
     goalsList(c, s.grid, true),
-    e.requestText ? h('p', { class: 'request-done' }, '💛 ', e.requestText) : null,
+    e.requestText ? h('p', { class: 'request-done' }, icon('community_pts', 18), e.requestText) : null,
     rewardsBlock(outcome?.meta),
     changes.length ? h('div', { class: 'bonds' }, ...changes.map((k) => h('p', {}, portrait(k, 28), ` ${CHARACTERS[k].name}: ${LEVEL_NAMES[outcome!.chapter!.levelsAfter[k]]} `, hearts(outcome!.chapter!.levelsAfter[k])))) : null,
     h('div', { class: 'fragment-card' },
@@ -206,12 +213,12 @@ function chapterEnd(s: GameState, outcome: FinishOutcome | null) {
       h('p', {}, e.fragment.text)),
     h('article', { class: 'letter ps' }, h('p', {}, e.postscript)),
     h('div', { class: 'row' },
-      finaleUnlocked(st) && c.number === 7 ? h('button', { class: 'btn primary big', type: 'button', onclick: () => finale() }, '🏮 To the Festival of Lights') : null,
+      finaleUnlocked(st) && c.number === 7 ? h('button', { class: 'btn primary big', type: 'button', onclick: () => finale() }, 'To the Festival of Lights') : null,
       nextOpen && c.number < 7 ? h('button', { class: 'btn primary big', type: 'button', onclick: () => chapterIntro(nextId) }, `Next: ${CHAPTERS[c.number].town}`) : null),
     h('div', { class: 'row' },
-      h('button', { class: 'btn ghost', type: 'button', onclick: () => chapterIntro(c.id) }, `🔁 Replay ${c.town}`),
-      h('button', { class: 'btn ghost', type: 'button', onclick: valley }, '🗺️ Valley map'),
-      h('button', { class: 'btn ghost', type: 'button', onclick: notebook }, '📓 Notebook')),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => chapterIntro(c.id) }, `Replay ${c.town}`),
+      h('button', { class: 'btn ghost', type: 'button', onclick: valley }, 'Valley map'),
+      h('button', { class: 'btn ghost', type: 'button', onclick: notebook }, 'Notebook')),
     h('p', { class: 'muted small center' }, `${ch.name.split(' ')[0]} and the others remember the goals you’ve met in any visit; replaying can only add to that.`),
   ), 'chapter-end');
 }
@@ -267,7 +274,7 @@ function finale() {
     h('p', { class: 'muted' }, FINALE.restoredNote(restoredCount(st))),
     h('ul', { class: 'farewells' }, ...people.map((id) => h('li', {}, portrait(id, 28), ' ', FINALE.farewells[id][band(lv[id])]))),
     h('div', { class: 'row' },
-      h('button', { class: 'btn primary', type: 'button', onclick: valley }, '🗺️ Back to the valley'),
+      h('button', { class: 'btn primary', type: 'button', onclick: valley }, 'Back to the valley'),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.home() }, 'Main menu')),
     h('p', { class: 'muted small center' }, 'Every chapter stays open to revisit. The towns remember you.'),
   ), 'finale');

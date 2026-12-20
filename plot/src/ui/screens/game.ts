@@ -15,6 +15,8 @@ import { chapterOf, lineEl, storyHook } from '../story-ui';
 import type { SpokenLine } from '../../story/engine';
 import { configFor } from '../../engine/variants';
 import { bestPlacement } from '../../engine/analysis';
+import { icon } from '../icons';
+import { odometer } from '../motion';
 import { getRanked } from '../../meta/state';
 import { weekFromSeed } from '../../meta/weekly';
 
@@ -59,7 +61,8 @@ function play(slot: Slot, initial: GameState) {
   // Free play may use card variants; every other mode scores with the base rules.
   const cfg = configFor(s.loadout);
 
-  const scoreEl = h('strong', { class: 'score-num' }, '0');
+  const scoreOdo = odometer(0);
+  const scoreEl = h('strong', { class: 'score-num' }, scoreOdo);
   const turnEl = h('span', {}, '');
   const deckEl = h('span', {}, '');
   const info = h('p', { class: 'info', 'aria-live': 'polite' }, '');
@@ -73,7 +76,7 @@ function play(slot: Slot, initial: GameState) {
   // Assist: casual free play and story only. Never in ranked, daily (incl. practice), weekly or friend challenges.
   const hintAllowed = (s.mode === 'free' && weekFromSeed(s.seed) == null) || s.mode === 'campaign';
   let hinted: number | null = null;
-  const hintBtn = hintAllowed ? h('button', { class: 'icon-btn hint-btn', type: 'button', 'aria-label': 'Suggest a spot', title: 'Suggest a spot', onclick: () => suggest() }, '💡') : null;
+  const hintBtn = hintAllowed ? h('button', { class: 'icon-btn hint-btn', type: 'button', 'aria-label': 'Suggest a spot', title: 'Suggest a spot', onclick: () => suggest() }, icon('bulb', 24)) : null;
 
   const tiles: HTMLButtonElement[] = [];
   for (let i = 0; i < CELLS; i++) {
@@ -131,7 +134,7 @@ function play(slot: Slot, initial: GameState) {
 
   function update() {
     const res = scoreGrid(s.grid, cfg);
-    scoreEl.textContent = String(res.total);
+    scoreOdo.set(res.total);
     const n = Math.min(s.moves.length + 1, PLACEMENTS);
     turnEl.replaceChildren(h('span', { class: 'turn-long' }, `Building ${n} of ${PLACEMENTS}`), h('span', { class: 'turn-short', 'aria-hidden': 'true' }, `${n}/${PLACEMENTS}`));
     deckEl.textContent = `${deckRemaining(s)} cards left`;
@@ -273,6 +276,9 @@ function play(slot: Slot, initial: GameState) {
   }
 
   function popup(cell: number, delta: number) {
+    // One popup at a time; a zero change gets none (the explanation line already says it).
+    boardWrap.querySelectorAll('.popup').forEach((p) => p.remove());
+    if (delta === 0) return;
     const tile = tiles[cell];
     const pop = h('div', { class: 'popup ' + (delta > 0 ? 'pos' : delta < 0 ? 'neg' : 'zero'), 'aria-hidden': 'true' }, signed(delta));
     const wr = boardWrap.getBoundingClientRect(), tr = tile.getBoundingClientRect();

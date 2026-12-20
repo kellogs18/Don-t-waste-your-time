@@ -19,7 +19,7 @@
   --neg: #A1412E;
   --sky: #E3EEF2;
   --shadow: 0 2px 0 rgb(52 58 53 / 0.06), 0 6px 18px rgb(52 58 53 / 0.07);
-  --tile: clamp(56px, min(calc((100vw - 56px) / 5), calc((100dvh - var(--reserve, 360px)) / 5)), 84px);
+  --tile: clamp(56px, min(calc((100vw - 56px) / 5), calc((100dvh - var(--reserve, 360px)) / 5)), var(--tile-max, 84px));
   --gap: 5px;
   --radius: 16px;
   --font: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Varela Round', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -591,3 +591,127 @@ fieldset.pref legend { font-weight: 800; margin-bottom: 6px; padding: 0; }
 .panel.first-visit { border: 2px dashed var(--primary-strong); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); }
 .panel.first-visit h2 { font-size: 1.05rem; }
 .replay-story summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--primary-strong); font-size: 0.95rem; }
+
+/* ───────────── Game layout: hand in the thumb zone (polish, review #1) ───────────── */
+/* The game screen fills the viewport; the board takes the free space and the hand sits at the bottom. */
+.screen.game { min-height: calc(100dvh - max(6px, env(safe-area-inset-top)) - max(20px, env(safe-area-inset-bottom))); display: flex; flex-direction: column; }
+.screen.game .board-wrap { flex: 1; align-items: center; }
+.screen.game .hand { margin-top: auto; padding-bottom: 4px; }
+/* Tall screens (tablets, big phones in portrait) get bigger tiles. */
+@media (min-height: 860px) and (min-width: 600px) { :root { --tile-max: 92px; } }
+
+/* ───────────── Polish pass (ui-review findings 3–7) ───────────── */
+.icon { display: inline-flex; flex: none; line-height: 0; vertical-align: middle; }
+.icon svg { display: block; }
+.tabbar-btn .tabbar-icon { filter: grayscale(0.85) opacity(0.75); }
+.tabbar-btn.active .tabbar-icon { filter: none; }
+button.resources { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; min-height: 44px; align-items: center; }
+.resources .res, .cost .res { gap: 4px; }
+.res-help { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.res-help li { display: flex; gap: 12px; align-items: flex-start; }
+.res-help li > div { display: flex; flex-direction: column; gap: 3px; }
+.league { gap: 5px; }
+.trophies { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.trophy-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.stake-num { display: inline-flex; align-items: center; gap: 3px; }
+.streak > span { display: inline-flex; align-items: center; gap: 3px; }
+.goals-btn { display: inline-flex; align-items: center; gap: 5px; }
+.request-done { display: flex; gap: 8px; align-items: flex-start; }
+.inline-lock { margin-left: 6px; color: var(--muted); }
+.big-icon { display: flex; justify-content: center; margin: 8px auto; }
+.cc-lock { display: inline-flex; gap: 5px; align-items: flex-start; }
+.link-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.link-grid > .btn { width: 100%; }
+.link-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.group-note { font-size: 0.75rem; font-weight: 600; color: var(--muted); margin-left: 8px; }
+.filter-chips { justify-content: flex-start; margin: 4px 0 0; }
+.chip-btn { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer; }
+.chip-btn.on { border-color: var(--primary-strong); background: color-mix(in srgb, var(--primary) 14%, var(--surface)); color: var(--primary-strong); }
+.empty-note { color: var(--muted); text-align: center; margin: 24px 0; }
+
+/* ───────────── Wide screens (≥ 1024 px): side rail + two-column Battle (ui-review #8) ───────────── */
+@media (min-width: 1024px) {
+  #app:has(.with-tabs) { max-width: 1000px; padding-left: 128px; }
+  .with-tabs { padding-bottom: 32px; }
+  .tabbar {
+    left: 0; right: auto; top: 0; bottom: 0; transform: none; width: 104px; border-radius: 0; border: 0; border-right: 1px solid var(--line);
+    grid-template-columns: 1fr; grid-auto-rows: 76px; align-content: start; padding: 20px 8px;
+  }
+  .tabbar-btn { font-size: 0.8rem; }
+  .screen.home { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; align-items: start; }
+  .screen.home > * { grid-column: 1 / -1; }
+  .screen.home > .panel { grid-column: auto; margin: 8px 0; }
+  .screen.home > .panel.learn { grid-column: 1 / -1; }
+  .screen.cards .collectible-grid { grid-template-columns: repeat(4, 1fr); }
+  .screen.village .village-map { max-width: 720px; margin: 8px auto; }
+  .screen.village .lots { grid-template-columns: repeat(4, 1fr); }
+}
+body:has(.tabbar) #toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) { body:has(.tabbar) #toast { bottom: 24px; } }
+
+/* ═════════════ Motion system (ui-motion-kit) ═════════════
+   One set of tokens; screens use only these, the 4 entrance presets and the signature effects.
+   Springs: damping/stiffness/mass → linear() curves (generated), cubic-bezier fallback. */
+:root {
+  --dur-instant: 90ms; --dur-fast: 160ms; --dur-base: 240ms; --dur-slow: 380ms; --dur-story: 700ms;
+  --stagger: 45ms; --press: 0.96;
+  /* spring.snappy 18/320/0.6 · spring.smooth 22/180/1 · spring.bouncy 11/160/0.9 · spring.hero 26/140/1 */
+  --spring-snappy: cubic-bezier(0.2, 0.9, 0.3, 1.05); --spring-snappy-dur: 260ms;
+  --spring-smooth: cubic-bezier(0.22, 1, 0.36, 1);   --spring-smooth-dur: 420ms;
+  --spring-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1); --spring-bouncy-dur: 600ms;
+  --spring-hero: cubic-bezier(0.65, 0, 0.35, 1);     --spring-hero-dur: 520ms;
+}
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --spring-snappy: linear(0, 0.095, 0.273, 0.476, 0.663, 0.816, 0.929, 1.003, 1.045, 1.062, 1.063, 1.055, 1.043, 1.03, 1.019, 1.01, 1.003, 0.999, 0.997, 0.996, 0.996, 0.997, 0.997, 0.998, 1);
+    --spring-smooth: linear(0, 0.056, 0.17, 0.307, 0.446, 0.573, 0.683, 0.773, 0.844, 0.899, 0.938, 0.966, 0.985, 0.997, 1.005, 1.008, 1.01, 1.01, 1.009, 1.007, 1.006, 1.005, 1.004, 1.003, 1);
+    --spring-bouncy: linear(0, 0.143, 0.432, 0.739, 0.985, 1.136, 1.193, 1.182, 1.132, 1.071, 1.017, 0.981, 0.964, 0.962, 0.97, 0.982, 0.993, 1.002, 1.006, 1.008, 1.006, 1.004, 1.002, 1, 1);
+    --spring-hero: linear(0, 0.078, 0.219, 0.367, 0.499, 0.61, 0.699, 0.769, 0.823, 0.865, 0.897, 0.922, 0.941, 0.955, 0.966, 0.974, 0.98, 0.985, 0.989, 0.991, 0.993, 0.995, 0.996, 0.997, 1);
+  }
+}
+
+/* ── Entrance presets: rise / slide / pop / fade, each staggered by --i (capped at 8) ── */
+.m-rise, .m-slide, .m-pop, .m-fade { animation-fill-mode: both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger)); }
+.m-rise { animation-name: m-rise; animation-duration: var(--spring-smooth-dur); animation-timing-function: var(--spring-smooth); }
+.m-slide { animation-name: m-slide; animation-duration: var(--spring-smooth-dur); animation-timing-function: var(--spring-smooth); }
+.m-pop { animation-name: m-pop; animation-duration: var(--spring-bouncy-dur); animation-timing-function: var(--spring-bouncy); }
+.m-fade { animation-name: m-fade; animation-duration: var(--dur-base); animation-timing-function: ease-out; }
+@keyframes m-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes m-slide { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes m-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
+/* Re-renders of the same screen never replay the cascade. */
+.no-enter .m-rise, .no-enter .m-slide, .no-enter .m-pop, .no-enter .m-fade, .no-enter.m-rise { animation: none; }
+
+/* ── Signature 1: press feedback (snappy) on everything tappable ── */
+.btn, .card, .tile:not(.static .tile), .tabbar-btn, .chip-btn, .lot-btn, .icon-btn, .seg label, button.resources {
+  transition: transform var(--spring-snappy-dur) var(--spring-snappy), background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+.btn:active, .card:active, .tile:active, .tabbar-btn:active, .chip-btn:active, .lot-btn:active, .icon-btn:active, .seg label:active, button.resources:active { transform: scale(var(--press)); transition-duration: var(--dur-instant); }
+.card.selected { transition: transform var(--spring-snappy-dur) var(--spring-snappy); }
+
+/* ── Signature 2: odometer numbers (each digit column rolls, right to left) ── */
+.odo { display: inline-flex; font-variant-numeric: tabular-nums; overflow: hidden; height: 1.15em; line-height: 1.15em; vertical-align: bottom; }
+.odo-col { display: inline-block; width: 0.62em; text-align: center; position: relative; overflow: hidden; height: 1.15em; }
+.odo-col > span { display: flex; flex-direction: column; transition: transform var(--spring-smooth-dur) var(--spring-smooth); transition-delay: calc(var(--d, 0) * 25ms); }
+.odo-col > span > i { font-style: normal; height: 1.15em; }
+.odo-sign { width: auto; }
+
+/* ── Signature 3: success pop for placements and new things (bouncy) ── */
+.tile.just-placed { animation: m-pop var(--spring-bouncy-dur) var(--spring-bouncy) both; }
+.success-pop { animation: m-pop var(--spring-bouncy-dur) var(--spring-bouncy) both; }
+
+/* ── Signature 4: filling progress ── */
+.meter span { animation: m-fill var(--dur-story) var(--spring-smooth) both; transform-origin: left; }
+@keyframes m-fill { from { transform: scaleX(0); } to { transform: none; } }
+
+/* Dialogs: scrim fades, sheet rises; toasts already slide. */
+.modal-backdrop { animation: m-fade var(--dur-fast) ease-out; }
+.modal { animation: m-rise var(--spring-smooth-dur) var(--spring-smooth); }
+
+/* ── Reduce motion: no movement, no bounce, no loops; short plain fades only ── */
+html.rm .m-rise, html.rm .m-slide, html.rm .m-pop, html.rm .modal, html.rm .success-pop, html.rm .tile.just-placed { animation: m-fade var(--dur-fast) ease-out both; animation-delay: 0ms; }
+html.rm .meter span { animation: none; }
+html.rm .btn:active, html.rm .card:active, html.rm .tile:active, html.rm .tabbar-btn:active, html.rm .chip-btn:active, html.rm .lot-btn:active, html.rm .icon-btn:active, html.rm .seg label:active, html.rm button.resources:active { transform: none; }
+html.rm .odo-col > span { transition: none; }
+.odo-wrap { display: inline-flex; }

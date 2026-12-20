@@ -1,4 +1,5 @@
 import { h } from './dom';
+import { icon } from './icons';
 
 /**
  * Collectible Card pattern (design/ux/interaction-patterns.md): one tile used by
@@ -24,7 +25,7 @@ export interface CollectibleOpts {
 
 export function collectible(o: CollectibleOpts): HTMLElement {
   const state = o.locked
-    ? h('div', { class: 'cc-foot' }, h('span', { class: 'cc-lock' }, '🔒 ', o.locked), o.lockedAction ?? null)
+    ? h('div', { class: 'cc-foot' }, h('span', { class: 'cc-lock' }, icon('lock', 15), o.locked), o.lockedAction ?? null)
     : h('div', { class: 'cc-foot' },
         o.active ? h('span', { class: 'cc-state' }, `✓ ${o.activeLabel ?? 'In use'}`) : null,
         o.action ? h('button', { class: 'btn small-btn' + (o.active ? ' ghost' : ''), type: 'button', 'aria-label': o.action.aria ?? null, onclick: o.action.onclick }, o.action.label) : null);

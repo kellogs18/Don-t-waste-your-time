@@ -58,7 +58,8 @@ Plot is a one-thumb, turn-based game in a browser. Every pattern follows five ru
 | Collectible Card | Data display | One tile for rule variants and cosmetics: art, name, tag, text, state, action | Cards, Collection |
 | First-Visit Card | Onboarding | One-time dismissible "what is this?" panel | Village, Cards, Community |
 | Locked Item | Data display | Dashed card with the unlock reason | Cards, collection, village, story, achievements |
-| Cost Chips / Resource Bar | Data display | Resources as icon + number | Battle, village, cards, rewards |
+| Cost Chips / Resource Bar | Data display | Resources as icon + number; the bar opens a "what are these for" sheet | Battle, village, cards, rewards |
+| Odometer | Feedback | Numbers roll digit by digit; count up on first view | Game score, end, battle report |
 | League Badge + Meter | Data display | League icon + name; progress to next | Battle, lobby, report, community |
 | Earned List | Feedback | What a finished game paid out | End, report, chapter end |
 | Static Board | Data display | Read-only 5×5 (full or mini) | End, report, gallery, chapter end |
@@ -404,21 +405,50 @@ None needed: all data is local and loads synchronously. If online features arriv
 
 ---
 
-## Animation Standards
+## Animation Standards (motion system)
 
-| Animation | Duration | Easing | Reduced motion |
+All motion comes from one token set in `src/ui/styles.css` (§ Motion system) and the helpers in `src/ui/motion.ts`. Screens use only these; no hand-tuned numbers.
+
+| Token | Intent | Spring (d/s/m) → CSS | Duration |
 |---|---|---|---|
-| Tile settle on placement | 600 ms | ease-out | Removed |
-| Card select lift | 140 ms | ease | Removed (no transform) |
-| Placement popup | ~1.1 s rise + fade | linear | Fade only |
-| Hand nudge (no card picked) | 300 ms | ease | Removed |
-| Hint pulse | 1.2 s × 3 | ease-in-out | Static ring |
-| Story line fade-in | 350 ms | ease-out | Removed |
-| Valley next-station pulse, lantern glow | 2.2–3 s loop | ease-in-out | Removed |
-| Festival train | 9 s once | SMIL path | Drawn parked at the station |
-| Toast | 200 ms in/out | ease | Instant |
+| `--spring-snappy` | Press feedback, toggles, chips | 18/320/0.6 → `linear()` curve (cubic-bezier fallback) | 260 ms |
+| `--spring-smooth` | Panels, sheets, odometer digits | 22/180/1 | 420 ms |
+| `--spring-bouncy` | Success moments only (placement, built lot) | 11/160/0.9 | 600 ms |
+| `--spring-hero` | Reserved for screen-to-screen | 26/140/1 | 520 ms |
+| `--dur-instant/fast/base/slow/story` | Fades, colour | 90 / 160 / 240 / 380 / 700 ms | — |
+| `--stagger` | Cascade step (capped at 8 items) | 45 ms | — |
+| `--press` | Scale while pressed | 0.96 | — |
+
+**Entrance presets:**
+- `rise` is the default for every screen's top-level blocks, applied automatically by `show()` in reading order.
+- `slide`, `pop` (success) and `fade` are the other three.
+- Entrances play when arriving at a screen, never when the same screen re-renders.
+
+**Signature effects:**
+1. **Press feedback** on every tappable element.
+2. **Odometer:** the game score rolls digit by digit; final scores and battle-report scores count up from 0.
+3. **Success pop** on a placed tile and a newly built village lot.
+4. **Filling progress** on the league meter.
+
+**Reduce motion (`html.rm`):** every entrance becomes a 160 ms fade with no stagger, presses don't scale, digits jump, meters don't fill, and loops stop.
+
+| Animation | Token | Reduced motion |
+|---|---|---|
+| Screen cascade | `rise` + stagger | Fade 160 ms |
+| Dialog | scrim `fade`, sheet `rise` | Fade |
+| Tile placement | Success pop (bouncy) | Fade |
+| Placement popup | ~1 s rise + fade | Fade only |
+| Score change | Odometer (smooth, digits right→left 25 ms apart) | Instant |
+| Hint pulse | 1.2 s × 3 | Static ring |
+| Story line | 350 ms fade-in | None |
+| Valley station pulse, lantern glow | 2.2–3 s loop | None |
+| Festival train | 9 s once | Drawn parked |
 
 Rule: no animation communicates something that isn't also shown statically.
+
+## Icon Set
+
+`src/ui/icons.ts` holds 24×24 SVG icons drawn in the buildings' style (rounded 1.8 px ink strokes, palette fills): the five destinations, the four resources, trophy, streak (flame), freeze (snow), hint (bulb), goals (target), notebook and lock, plus league medals (one symbol per league). They replace emoji, which render differently on every platform. Icons are always `aria-hidden`; text or an `aria-label` carries the meaning. Typographic marks (✓ ✕ ✎ ★ ♥) stay as text.
 
 ## Sound Standards
 
