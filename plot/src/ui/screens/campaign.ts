@@ -16,6 +16,7 @@ import { confirmModal } from '../modal';
 import { nav, show } from '../nav';
 import { portrait } from '../portraits';
 import { goalsList, lineEl } from '../story-ui';
+import { rewardsBlock, tabbar } from '../shell';
 import { staticBoard } from '../tiles';
 
 const IDENTITY_COLOR: Record<Identity, string> = {
@@ -107,15 +108,16 @@ function valley() {
         r ? h('span', { class: 'muted small' }, `${IDENTITY_NAME[r.last.identity]} · best ${r.best.score} pts · played ${r.plays}×`) : null),
       open ? h('button', { class: 'btn' + (c.id === next ? ' primary' : ' ghost'), type: 'button', onclick: () => chapterIntro(c.id) }, r ? 'Revisit' : 'Begin') : null);
   }));
-  show(h('section', { class: 'screen valley' },
-    header('Valley map', () => nav.home(), 'Back to menu'),
+  show(h('section', { class: 'screen valley with-tabs' },
+    header('Valley map', () => nav.home(), 'Back to battle'),
     h('p', { class: 'story-title' }, CAMPAIGN_TITLE),
     h('p', { class: 'muted center small' }, CAMPAIGN_TAGLINE),
     mapEl(st),
     h('p', { class: 'center small' }, named ? h('span', {}, 'Its name is ', h('strong', {}, VALLEY_NAME), '.') : h('span', { class: 'muted' }, `Fragments found: ${found.length} of 7. The valley’s name is still a mystery.`)),
     finaleUnlocked(st) ? h('div', { class: 'row' }, h('button', { class: 'btn primary big', type: 'button', onclick: () => finale() }, st.finaleSeen ? '🏮 Return to the Festival' : '🏮 To the Festival of Lights')) : null,
     list,
-    h('p', { class: 'muted small center' }, 'Story chapters use fixed maps and never affect your daily results or streak.'),
+    h('p', { class: 'muted small center' }, 'Story chapters use fixed maps and base rules, and never affect your daily results, streak or ranked trophies. Finishing chapters unlocks cards and village districts.'),
+    tabbar('campaign'),
   ), 'valley');
 }
 
@@ -188,6 +190,7 @@ function chapterEnd(s: GameState, outcome: FinishOutcome | null) {
     h('h3', {}, 'Goals'),
     goalsList(c, s.grid, true),
     e.requestText ? h('p', { class: 'request-done' }, '💛 ', e.requestText) : null,
+    rewardsBlock(outcome?.meta),
     changes.length ? h('div', { class: 'bonds' }, ...changes.map((k) => h('p', {}, portrait(k, 28), ` ${CHARACTERS[k].name}: ${LEVEL_NAMES[outcome!.chapter!.levelsAfter[k]]} `, hearts(outcome!.chapter!.levelsAfter[k])))) : null,
     h('div', { class: 'fragment-card' },
       h('span', { class: 'muted small' }, first ? 'New fragment found' : 'Fragment'),

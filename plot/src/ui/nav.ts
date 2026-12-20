@@ -27,6 +27,14 @@ export const nav = {
   startChapter: (_id: ChapterId): void => undefined,
   notebook: (): void => undefined,
   finale: (): void => undefined,
+  // Plot 2.0 destinations
+  village: (): void => undefined,
+  cards: (): void => undefined,
+  community: (): void => undefined,
+  rankedLobby: (): void => undefined,
+  battleReport: (_matchId: string, _o: FinishOutcome | null): void => undefined,
+  startWeekly: (): void => undefined,
+  visit: (_payload: string): void => undefined,
 };
 
 const root = () => document.getElementById('app')!;

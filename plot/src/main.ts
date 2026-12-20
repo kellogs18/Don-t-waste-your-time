@@ -7,13 +7,22 @@ import './ui/screens/gallery';
 import './ui/screens/collection';
 import './ui/screens/rules';
 import './ui/screens/campaign';
+import './ui/screens/ranked';
+import './ui/screens/village';
+import './ui/screens/cards';
+import './ui/screens/community';
 import { handleHash } from './ui/screens/challenge';
 import { nav } from './ui/nav';
 import { applyCosmetics } from './ui/theme';
 
 applyCosmetics();
-if (!handleHash()) nav.home();
-window.addEventListener('hashchange', () => handleHash());
+function route() {
+  const m = /^#visit=(.+)$/.exec(location.hash);
+  if (m) { nav.visit(m[1]); return true; }
+  return handleHash();
+}
+if (!route()) nav.home();
+window.addEventListener('hashchange', () => route());
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {

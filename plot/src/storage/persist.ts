@@ -14,6 +14,9 @@ import { CHAPTER_BY_ID } from '../story/content';
 import { computeEnding, type Ending } from '../story/engine';
 import { completedCount, getCampaign, levels, recordChapter, restoredCount, saveCampaign } from '../story/progress';
 import type { ChapterId, CharacterId, Level } from '../story/types';
+import { onGameFinished, type MetaOutcome } from '../meta/state';
+import { weekFromSeed, WEEKLY_TARGET } from '../meta/weekly';
+import { CHAPTERS } from '../story/content';
 
 /** Storage namespaces (each its own key). */
 export const NS = {
@@ -31,7 +34,7 @@ export const NS = {
 export const GALLERY_LIMIT = 200;
 export const RECORDS_LIMIT = 5000;
 
-export type Slot = 'daily' | 'replay' | 'free' | 'challenge' | 'campaign';
+export type Slot = 'daily' | 'replay' | 'free' | 'challenge' | 'campaign' | 'ranked' | 'weekly';
 
 // ── settings ──
 export interface Settings { hints: boolean; tutorialSeen: boolean; displayName?: string }
@@ -144,6 +147,8 @@ export interface FinishOutcome {
   dailyResult: DailyResult | null;
   /** Campaign games only. */
   chapter: ChapterOutcome | null;
+  /** Rewards, harvest, unlocked cards and (ranked) the duel result. */
+  meta: MetaOutcome | null;
 }
 
 export interface ChapterOutcome {
@@ -155,7 +160,7 @@ export interface ChapterOutcome {
 }
 
 export function recordFinished(s: GameState, result: ScoreResult, today: string): FinishOutcome {
-  const out: FinishOutcome = { streak: null, achievements: [], savedCity: null, dailyResult: null, chapter: null };
+  const out: FinishOutcome = { streak: null, achievements: [], savedCity: null, dailyResult: null, chapter: null, meta: null };
   const isOfficialDaily = s.mode === 'daily' && s.official && !!s.date;
 
   const records = getRecords();
@@ -207,13 +212,35 @@ export function recordFinished(s: GameState, result: ScoreResult, today: string)
     bestStreak: getStreak().best,
     chaptersCompleted: completedCount(campaign),
     chaptersRestored: restoredCount(campaign),
-    last: { grid: s.grid, score: result.total },
+    // Casual variant games don't count toward score achievements (different rules).
+    last: s.loadout ? undefined : { grid: s.grid, score: result.total },
   }, earned);
   if (out.achievements.length) {
     const at = new Date().toISOString();
     for (const a of out.achievements) earned[a.id] = at;
     save(NS.achievements, earned);
     syncOwned();
+  }
+
+  const camp = getCampaign();
+  const week = s.mode === 'free' && !s.loadout ? weekFromSeed(s.seed) : null;
+  try {
+    out.meta = onGameFinished(s, {
+      battles: getRecords().length,
+      chaptersDone: CHAPTERS.filter((c) => camp.chapters[c.id]?.completed).map((c) => c.id),
+      chaptersRestored: CHAPTERS.filter((c) => camp.chapters[c.id]?.restored).map((c) => c.id),
+      dailyStreak: getStreak().current,
+    }, {
+      officialDaily: out.dailyResult?.date,
+      challengeId: s.mode === 'challenge' ? s.challenge?.id : undefined,
+      chapterId: out.chapter ? s.chapter : undefined,
+      chapterFirst: out.chapter?.firstCompletion,
+      restoredFirst: out.chapter?.newlyRestored,
+      weekly: week != null && result.total >= WEEKLY_TARGET ? week : undefined,
+    }, `${today}T${new Date().toISOString().slice(11)}`);
+  } catch (e) {
+    // Progression must never block finishing a game; the score above is already saved.
+    console.warn('Progression update failed', e);
   }
   return out;
 }

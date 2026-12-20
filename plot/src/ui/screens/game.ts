@@ -13,6 +13,9 @@ import { art, coord, fillTile, frame } from '../tiles';
 import { tutorial } from './tutorial';
 import { chapterOf, lineEl, storyHook } from '../story-ui';
 import type { SpokenLine } from '../../story/engine';
+import { configFor } from '../../engine/variants';
+import { getRanked } from '../../meta/state';
+import { weekFromSeed } from '../../meta/weekly';
 
 export function modeLabel(s: GameState): string {
   if (s.mode === 'daily' && s.date) {
@@ -22,6 +25,13 @@ export function modeLabel(s: GameState): string {
   if (s.mode === 'challenge') return s.challenge?.name ? `Challenge from ${s.challenge.name}` : 'Friend challenge';
   const ch = chapterOf(s);
   if (ch) return `Chapter ${ch.number} · ${ch.town}`;
+  if (s.mode === 'ranked') {
+    const p = getRanked(utcDateKey()).pending;
+    return p && p.matchId === s.matchId ? `Ranked · vs ${p.rival.name}` : 'Ranked duel';
+  }
+  const wk = weekFromSeed(s.seed);
+  if (wk != null && !s.loadout) return `Weekly challenge · week ${wk}`;
+  if (s.loadout) return 'Free play · with cards';
   return 'Free play';
 }
 
@@ -45,6 +55,8 @@ function play(slot: Slot, initial: GameState) {
   let justPlaced: number | null = null;
   let lastNote: string | null = null;
   const hints = getSettings().hints;
+  // Free play may use card variants; every other mode scores with the base rules.
+  const cfg = configFor(s.loadout);
 
   const scoreEl = h('strong', { class: 'score-num' }, '0');
   const turnEl = h('span', {}, '');
@@ -85,19 +97,19 @@ function play(slot: Slot, initial: GameState) {
   function deltas(): number[] | null {
     if (selected == null) return null;
     const type = s.hand[selected];
-    const base = totalScore(s.grid);
+    const base = totalScore(s.grid, cfg);
     const g = s.grid.slice();
     return g.map((c, i) => {
       if (c) return NaN;
       g[i] = type;
-      const d = totalScore(g) - base;
+      const d = totalScore(g, cfg) - base;
       g[i] = null;
       return d;
     });
   }
 
   function update() {
-    const res = scoreGrid(s.grid);
+    const res = scoreGrid(s.grid, cfg);
     scoreEl.textContent = String(res.total);
     turnEl.textContent = `Building ${Math.min(s.moves.length + 1, PLACEMENTS)} of ${PLACEMENTS}`;
     deckEl.textContent = `${deckRemaining(s)} cards left`;
@@ -135,9 +147,9 @@ function play(slot: Slot, initial: GameState) {
       const m = BUILDINGS[t];
       return h('button', {
         class: 'card' + (selected === idx ? ' selected' : ''), type: 'button', style: `--c:${m.color}`,
-        'aria-pressed': selected === idx ? 'true' : 'false', 'aria-label': `${m.name}. ${ruleText(t)}`,
+        'aria-pressed': selected === idx ? 'true' : 'false', 'aria-label': `${cfg.variants?.[t]?.name ?? m.name}. ${ruleText(t, cfg)}`,
         onclick: () => select(idx),
-      }, art(t), h('span', { class: 'label' }, m.name), h('span', { class: 'key', 'aria-hidden': 'true' }, String(idx + 1)));
+      }, art(t), h('span', { class: 'label' }, cfg.variants?.[t]?.name ?? m.name), h('span', { class: 'key', 'aria-hidden': 'true' }, String(idx + 1)));
     }));
 
     undoBtn.disabled = !s.undoAvailable || busy;
@@ -145,7 +157,7 @@ function play(slot: Slot, initial: GameState) {
     const focusCell = hover ?? armed;
     if (isOver(s)) info.textContent = story ? 'Your town is ready. Let’s see what it became.' : 'Your city is ready.';
     else if (type && focusCell != null && !s.grid[focusCell]) {
-      const e = explainPlacement(s.grid, focusCell, type);
+      const e = explainPlacement(s.grid, focusCell, type, cfg);
       info.textContent = `Here: ${signed(e.delta)} — ${explainText(type, e)}` + (armed === focusCell ? '. Tap again to build.' : '');
     } else if (lastLine) {
       const el = lineEl(lastLine.who, lastLine.text, 32);
@@ -153,7 +165,7 @@ function play(slot: Slot, initial: GameState) {
       el.addEventListener('click', () => story?.button.click());
       info.replaceChildren(el);
     } else if (type) {
-      info.textContent = `${m(type)}: ${ruleText(type)}` + (hints ? '' : ' Tap a lot to preview, tap again to build.');
+      info.textContent = `${cfg.variants?.[type]?.name ?? m(type)}: ${ruleText(type, cfg)}` + (hints ? '' : ' Tap a lot to preview, tap again to build.');
     } else info.textContent = lastNote ?? progressLine(s);
   }
   const m = (t: keyof typeof BUILDINGS) => BUILDINGS[t].name;
@@ -169,8 +181,8 @@ function play(slot: Slot, initial: GameState) {
     if (busy) return;
     const t = s.grid[i];
     if (t) {
-      const pts = scoreGrid(s.grid).cells[i];
-      info.textContent = `${BUILDINGS[t].name} at ${coord(i)} scores ${pts}. ${ruleText(t)}`;
+      const pts = scoreGrid(s.grid, cfg).cells[i];
+      info.textContent = `${cfg.variants?.[t]?.name ?? BUILDINGS[t].name} at ${coord(i)} scores ${pts}. ${ruleText(t, cfg)}`;
       return;
     }
     if (selected == null) {
@@ -187,7 +199,7 @@ function play(slot: Slot, initial: GameState) {
   function doPlace(cell: number) {
     const idx = selected!;
     const type = s.hand[idx];
-    const e = explainPlacement(s.grid, cell, type);
+    const e = explainPlacement(s.grid, cell, type, cfg);
     s = place(s, idx, cell);
     saveGame(slot, s);
     selected = null; armed = null; hover = null;
@@ -206,10 +218,11 @@ function play(slot: Slot, initial: GameState) {
   }
 
   function finish() {
-    const res = scoreGrid(s.grid);
+    const res = scoreGrid(s.grid, cfg);
     const outcome = recordFinished(s, res, utcDateKey());
     if (slot !== 'daily') clearGame(slot);
     if (s.mode === 'campaign') nav.chapterEnd(s, outcome);
+    else if (s.mode === 'ranked' && outcome.meta?.ranked) nav.battleReport(outcome.meta.ranked.matchId, outcome);
     else nav.end(s, outcome);
   }
 

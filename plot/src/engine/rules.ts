@@ -4,6 +4,8 @@ import { CONFIG, type ScoringConfig } from './config';
 const n = (x: number) => (x === 1 ? '1' : String(x));
 
 export function ruleText(t: BuildingType, cfg: ScoringConfig = CONFIG): string {
+  const v = cfg.variants?.[t];
+  if (v) return v.text;
   switch (t) {
     case 'house':
       return `${n(cfg.house.base)} pt, +${cfg.house.perPark} per adjacent Park, −${cfg.house.perFactory} per adjacent Factory.`;

@@ -1,8 +1,9 @@
 import { CELLS, type BuildingType, type Grid } from './buildings';
 import { CONFIG, HAND_SIZE, type ScoringConfig } from './config';
 import { buildDeck } from './deck';
+import { sanitizeLoadout, type Loadout } from './variants';
 
-export type Mode = 'daily' | 'free' | 'challenge' | 'campaign';
+export type Mode = 'daily' | 'free' | 'challenge' | 'campaign' | 'ranked';
 
 /** The friend challenge a game was started from (self-reported, unverified). */
 export interface ChallengeInfo {
@@ -30,6 +31,10 @@ export interface GameState {
   challenge?: ChallengeInfo;
   /** Story chapter id, for campaign games. Never official; never touches daily results. */
   chapter?: string;
+  /** Casual (free play) card variants. Only free play may carry one. */
+  loadout?: Loadout;
+  /** Ranked match id (the match record lives in meta storage). */
+  matchId?: string;
   deck: BuildingType[];
   /** Number of cards drawn from deck so far (hand included). */
   drawn: number;
@@ -43,7 +48,7 @@ export const PLACEMENTS = CELLS;
 
 export function newGame(
   seed: string,
-  opts: { mode?: Mode; date?: string; official?: boolean; challenge?: ChallengeInfo; chapter?: string; cfg?: ScoringConfig } = {},
+  opts: { mode?: Mode; date?: string; official?: boolean; challenge?: ChallengeInfo; chapter?: string; loadout?: Loadout; matchId?: string; cfg?: ScoringConfig } = {},
 ): GameState {
   const deck = buildDeck(seed, opts.cfg ?? CONFIG);
   return {
@@ -53,6 +58,8 @@ export function newGame(
     official: opts.mode === 'daily' ? (opts.official ?? false) : false,
     ...(opts.challenge ? { challenge: opts.challenge } : {}),
     ...(opts.mode === 'campaign' && opts.chapter ? { chapter: opts.chapter } : {}),
+    ...(opts.mode === 'ranked' && opts.matchId ? { matchId: opts.matchId } : {}),
+    ...((opts.mode ?? 'free') === 'free' && opts.loadout && Object.keys(sanitizeLoadout(opts.loadout)).length ? { loadout: sanitizeLoadout(opts.loadout) } : {}),
     deck,
     drawn: HAND_SIZE,
     hand: deck.slice(0, HAND_SIZE),

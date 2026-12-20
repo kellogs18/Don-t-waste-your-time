@@ -32,7 +32,7 @@ function results() {
 
   show(h('section', { class: 'screen results' },
     h('header', { class: 'bar' },
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back to menu', onclick: () => nav.home() }, '←'),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back', onclick: () => nav.community() }, '←'),
       h('h1', { class: 'title' }, 'My results'),
       h('span', { class: 'icon-btn spacer' })),
     h('div', { class: 'stat-grid' },

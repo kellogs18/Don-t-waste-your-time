@@ -46,7 +46,7 @@ function gallery() {
   const items = getGallery().slice().reverse();
   show(h('section', { class: 'screen gallery' },
     h('header', { class: 'bar' },
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back to menu', onclick: () => nav.home() }, '←'),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back', onclick: () => nav.community() }, '←'),
       h('h1', { class: 'title' }, 'City gallery'),
       h('span', { class: 'icon-btn spacer' })),
     items.length

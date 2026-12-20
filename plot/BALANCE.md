@@ -85,3 +85,51 @@ Mechanics (greedy):
 - **Greedy is a floor for skilled play, not a ceiling.** It can't plan Farm rows or hold space for Wells. These numbers say the rules reward *immediate* good placement; they don't measure how much deeper planning pays. A lookahead bot would be the next experiment.
 - Per-card value is uneven (Market and Well > House > Farm ≈ Factory > Park). Since every player receives the same cards in the same order, that affects which placements are interesting, not fairness.
 - Achievement score thresholds (90 / 110 / 125) sit near greedy's 15th / 80th / 97th percentiles. Human play may land below greedy at first, so the top two are meant to take time.
+
+
+## Card variants (casual free play only)
+
+Variants never appear in ranked, daily, weekly, friend-challenge or story games, so they can't buy a competitive edge; this pass only keeps free play fair and interesting. Method: the greedy benchmark bot (same as above) plays 2,000 seeded games with one variant swapped in, compared with base rules on the same seeds (`npx tsx sim/variants.ts 2000`). Target: every variant within ±6% of base, so each is a different style rather than a straight upgrade. A 40-game version runs in the test suite as a regression guard (±11%).
+
+Base: **99.8** mean.
+
+| Variant | Greedy mean | vs base |
+|---|---|---|
+| cottage | 99.4 | -0.3% |
+| townhouse | 95.7 | -4.1% |
+| manor | 104.2 | 4.4% |
+| orchard | 102.7 | 3.0% |
+| vineyard | 99.4 | -0.3% |
+| greenhouse | 104.5 | 4.8% |
+| flower-garden | 103.7 | 4.0% |
+| town-square | 99.0 | -0.7% |
+| botanical-garden | 96.1 | -3.7% |
+| workshop | 100.2 | 0.4% |
+| mill | 99.1 | -0.7% |
+| artisan-factory | 99.4 | -0.4% |
+| bakery | 97.0 | -2.8% |
+| general-store | 97.8 | -1.9% |
+| trading-post | 100.9 | 1.2% |
+| fountain | 95.6 | -4.2% |
+| water-tower | 98.3 | -1.5% |
+| community-well | 94.4 | -5.4% |
+
+First drafts that missed the target and what changed: Bakery (−14.8% → added a base point and +2 per Farm), Community Well (−8.6% → +2 per Park, +1 per Market), Fountain (−7.7% → +1 base), General Store (−7.0% → base 3), Botanical Garden (−6.7% → base 2), Orchard (+6.9% → −1 per adjacent House), Cottage (+6.3% → base 1).
+
+Caveat: greedy is one playing style. A human who plans around a variant (e.g. Water Tower with Farm rows) can beat these averages; that's intended in casual play.
+
+## Ranked rivals (offline computer opponents)
+
+Rivals see only their own hand, never the deck order. `epsilon` = chance of a random legal move instead of the best immediate one; `plan` = also weighs half of the best follow-up with the other cards already in hand. 500 games per tier (`npx tsx sim/bots.ts 500`):
+
+| League | Rival tier | epsilon | plan | Mean | SD |
+|---|---|---|---|---|---|
+| Wood | Sprout | 0.9 | no | 71.3 | 8.9 |
+| Stone | Pebble | 0.6 | no | 85.1 | 10.0 |
+| Bronze | Copper | 0.4 | no | 92.0 | 10.1 |
+| Silver | Silverleaf | 0.2 | no | 97.2 | 10.3 |
+| Gold | Goldfinch | 0.08 | no | 99.4 | 10.3 |
+| Crystal | Quartz | 0.12 | yes | 103.0 | 10.7 |
+| Master | Grand Orrery | 0 | yes | 106.1 | 10.5 |
+
+Trophies: win +30, loss −20, draw +5, each shifted by up to ±8 for the rating gap; you can't drop below a league floor reached this season. A player who beats the greedy benchmark (~100) should climb to Gold and stall around Crystal/Master; the Master tier still loses to strong human play. **Unverified assumption:** I don't have human score data, so where real players settle is a guess. Online play would replace these with real opponents.

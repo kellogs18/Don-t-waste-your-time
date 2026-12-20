@@ -9,7 +9,39 @@ export interface ScoringConfig {
   park: { perNeighbour: number; max: number };
   well: { multiplier: number };
   deck: Record<BuildingType, number>;
+  /**
+   * Casual-mode card variants replacing a category's rule. Absent in ranked,
+   * daily, challenge and campaign games, which always use the base rules.
+   */
+  variants?: Partial<Record<BuildingType, VariantRule>>;
 }
+
+type PerType = Partial<Record<BuildingType, number>>;
+
+/**
+ * A variant's own score: base + Σ coefficient × count, optionally capped.
+ * Counts: orthogonal neighbours by type, distinct neighbour types, other
+ * cells of each type in the same row / column, distinct types in the row.
+ */
+export interface LinearRule {
+  kind: 'linear';
+  base?: number;
+  adj?: PerType;
+  distinctAdj?: number;
+  row?: PerType;
+  col?: PerType;
+  rowDistinct?: number;
+  max?: number;
+}
+
+/** A Well variant that multiplies a neighbour, like the base Well, with its own multiplier / allowed targets. */
+export interface DoubleRule {
+  kind: 'double';
+  multiplier: number;
+  targets?: BuildingType[];
+}
+
+export type VariantRule = (LinearRule | DoubleRule) & { name: string; text: string };
 
 /** v1 values, exactly as specced. Kept for the sim's before/after comparison. */
 export const V1_CONFIG: ScoringConfig = {

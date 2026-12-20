@@ -15,14 +15,17 @@ import { nav, show } from '../nav';
 import { shareSheet } from '../share';
 import { art, coord, distributionChips, staticBoard } from '../tiles';
 import { modeLabel } from './game';
+import { configFor } from '../../engine/variants';
+import { rewardsBlock } from '../shell';
 import type { ChapterId } from '../../story/types';
 import { renamePrompt } from './gallery';
 
 export const siteUrl = () => location.origin + location.pathname;
 
 function end(s: GameState, outcome: FinishOutcome | null) {
-  const res = scoreGrid(s.grid);
-  const costly = costliestMoves(s);
+  const cfg = configFor(s.loadout);
+  const res = scoreGrid(s.grid, cfg);
+  const costly = costliestMoves(s, 3, cfg);
   const marks = new Map(costly.map((c, i) => [c.cell, i + 1]));
   const dist = distribution(s.grid);
   let name = outcome?.savedCity?.name ?? cityName(cityKey(s));
@@ -115,6 +118,7 @@ function end(s: GameState, outcome: FinishOutcome | null) {
     h('div', { class: 'name-row' }, nameEl, renameBtn),
     h('div', { class: 'final' }, h('span', { class: 'final-num' }, res.total), h('span', { class: 'muted' }, ' pts')),
     ...notes,
+    rewardsBlock(outcome?.meta),
     staticBoard(s.grid, { cells: res.cells, marks, framed: true }),
     distributionChips(dist),
     h('div', { class: 'row' },

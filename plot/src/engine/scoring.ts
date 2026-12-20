@@ -1,5 +1,5 @@
 import { BUILDING_TYPES, CELLS, SIZE, type BuildingType, type Grid } from './buildings';
-import { CONFIG, type ScoringConfig } from './config';
+import { CONFIG, type LinearRule, type ScoringConfig } from './config';
 
 const NEIGHBOURS: number[][] = Array.from({ length: CELLS }, (_, i) => {
   const r = Math.floor(i / SIZE), c = i % SIZE;
@@ -30,6 +30,9 @@ export function baseScore(grid: Grid, i: number, cfg: ScoringConfig = CONFIG): n
   const t = grid[i];
   if (!t) return 0;
   const ns = NEIGHBOURS[i];
+  const v = cfg.variants?.[t];
+  if (v?.kind === 'linear') return linearScore(grid, i, v);
+  if (v?.kind === 'double') return 0;
   switch (t) {
     case 'house': {
       let parks = 0, factories = 0;
@@ -65,6 +68,27 @@ export function baseScore(grid: Grid, i: number, cfg: ScoringConfig = CONFIG): n
   }
 }
 
+/** Score of a cell under a linear variant rule. */
+export function linearScore(grid: Grid, i: number, r: LinearRule): number {
+  let s = r.base ?? 0;
+  const ns = NEIGHBOURS[i];
+  if (r.adj) for (const n of ns) { const g = grid[n]; if (g) s += r.adj[g] ?? 0; }
+  if (r.distinctAdj) s += r.distinctAdj * new Set(ns.map((n) => grid[n]).filter(Boolean)).size;
+  const row = Math.floor(i / SIZE), col = i % SIZE;
+  if (r.row || r.rowDistinct) {
+    const kinds = new Set<BuildingType>();
+    for (let c = 0; c < SIZE; c++) {
+      const j = row * SIZE + c, g = grid[j];
+      if (!g || j === i) continue;
+      kinds.add(g);
+      s += r.row?.[g] ?? 0;
+    }
+    s += (r.rowDistinct ?? 0) * kinds.size;
+  }
+  if (r.col) for (let rr = 0; rr < SIZE; rr++) { const j = rr * SIZE + col, g = grid[j]; if (g && j !== i) s += r.col[g] ?? 0; }
+  return r.max != null ? Math.min(r.max, s) : s;
+}
+
 /**
  * Wells resolve in reading order. Each Well picks its highest-scoring
  * non-Well neighbour that has not already been doubled (ties → first in
@@ -73,7 +97,15 @@ export function baseScore(grid: Grid, i: number, cfg: ScoringConfig = CONFIG): n
  */
 export function scoreGrid(grid: Grid, cfg: ScoringConfig = CONFIG): ScoreResult {
   const cells = new Array<number>(CELLS).fill(0);
-  for (let i = 0; i < CELLS; i++) if (grid[i] && grid[i] !== 'well') cells[i] = baseScore(grid, i, cfg);
+  const wellRule = cfg.variants?.well;
+  for (let i = 0; i < CELLS; i++) {
+    if (!grid[i]) continue;
+    if (grid[i] !== 'well') cells[i] = baseScore(grid, i, cfg);
+    else if (wellRule?.kind === 'linear') cells[i] = linearScore(grid, i, wellRule);
+  }
+  if (wellRule?.kind === 'linear') return finish(grid, cells, new Map());
+  const mult = wellRule?.kind === 'double' ? wellRule.multiplier : cfg.well.multiplier;
+  const targets = wellRule?.kind === 'double' ? wellRule.targets : undefined;
 
   const doubled = new Map<number, number>();
   const taken = new Set<number>();
@@ -83,14 +115,19 @@ export function scoreGrid(grid: Grid, cfg: ScoringConfig = CONFIG): ScoreResult 
     // Neighbour list is already in reading order, so strict > keeps the first on ties.
     for (const n of NEIGHBOURS[i]) {
       if (!grid[n] || grid[n] === 'well' || taken.has(n)) continue;
+      if (targets && !targets.includes(grid[n]!)) continue;
       if (cells[n] > bestScore) { best = n; bestScore = cells[n]; }
     }
     if (best >= 0) {
       taken.add(best);
       doubled.set(i, best);
-      cells[i] = (cfg.well.multiplier - 1) * bestScore;
+      cells[i] = (mult - 1) * bestScore;
     }
   }
+  return finish(grid, cells, doubled);
+}
+
+function finish(grid: Grid, cells: number[], doubled: Map<number, number>): ScoreResult {
 
   const byType = Object.fromEntries(BUILDING_TYPES.map((t) => [t, 0])) as Record<BuildingType, number>;
   let total = 0;

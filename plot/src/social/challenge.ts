@@ -32,14 +32,14 @@ export function cleanText(s: unknown, max: number): string | undefined {
   return t ? [...t].slice(0, max).join('') : undefined;
 }
 
-function b64urlEncode(str: string): string {
+export function b64urlEncode(str: string): string {
   const bytes = new TextEncoder().encode(str);
   let bin = '';
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function b64urlDecode(s: string): string {
+export function b64urlDecode(s: string): string {
   const b64 = s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4);
   const bin = atob(b64);
   return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));

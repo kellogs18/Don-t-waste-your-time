@@ -52,7 +52,7 @@ function collection() {
 
   show(h('section', { class: 'screen collection' },
     h('header', { class: 'bar' },
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back to menu', onclick: () => nav.home() }, '←'),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Back', onclick: () => nav.community() }, '←'),
       h('h1', { class: 'title' }, 'Collection'),
       h('span', { class: 'icon-btn spacer' })),
     h('p', { class: 'muted center' }, `Your little corner · ${have} of ${total} collected`),

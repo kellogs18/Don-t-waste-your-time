@@ -14,10 +14,11 @@ Requires Node 20+.
 cd plot
 npm install
 npm run dev        # http://localhost:5173 (also on your LAN, for testing on a phone)
-npm test           # 112 unit tests (Vitest)
+npm test           # 148 unit tests (Vitest)
 npm run typecheck
 npm run sim        # balance simulation, 10,000 games per bot (~15 s); see BALANCE.md
 npm run story:docs # regenerate CHAPTERS.md and CHARACTER_GUIDE.md from the story content
+npm run validate-match -- match.json   # validate ranked match records exactly as a server would
 npm run build      # static site in dist/
 npm run preview    # serve dist/ at http://localhost:4173 (service worker active)
 ```
@@ -56,6 +57,17 @@ The build is a plain static folder (`dist/`) with relative paths. It works at a 
 - **Share cards:** 1080×1350 PNG drawn locally on a canvas. Shared via Web Share with files where supported, otherwise text share, clipboard copy or image download. Text fallback: `Plot #N — 64 pts` + 5 emoji rows.
 - **No leaderboards.** `src/social/leaderboard.ts` is a typed, clearly labelled extension point (`leaderboardProvider = null`) for a future connected version. The UI renders nothing leaderboard-related.
 
+## Plot 2.0: battles, village, cards
+
+Five destinations: **Battle** (ranked duel, daily, weekly, free play, friend challenge), **Village**, **Story**, **Cards** and **Community**. See [DESIGN_2.md](DESIGN_2.md) for the spec-by-spec status and [BALANCE.md](BALANCE.md) for variant and rival numbers.
+
+- **Ranked duels (offline):** you and a computer rival play the same seed and the same base rules. Seven leagues (Wood → Master), four-week seasons, gentle resets, peak records, floor protection. Rivals are labelled as computer players everywhere.
+- **Match records** are validated by replaying every placement from the seed (`src/engine/match.ts`), the same code a server would run.
+- **Village:** 12 building types on 20 lots in 4 districts, drawn isometrically. It pays out after every finished game (no timers) and unlocks features (Workshop crafting, Station visit links, Library history, Museum showcase, Festival Square).
+- **Economy:** Coins, Timber, Stone, Community Points, all configured in `src/meta/economy.ts`. No energy, no premium currency, no purchases.
+- **Cards:** 18 variants of the six buildings, earned through the story and leagues or crafted. **Free play only**: every competitive mode uses the base six.
+- **Online features** (accounts, real matchmaking, leaderboards, communities) are typed extension points in `src/social/online.ts`, shown in-app as not yet available.
+
 ## Story campaign: *The Valley That Forgot Its Name*
 
 Seven chapters, one per town along an old railway line, plus a finale (the Festival of Lights). Elias, a retired stationmaster, writes a letter before each chapter. Each town has a featured character, a main mission, two side goals, a personal request, up to three milestones and an ending built from the finished board: restored or recovering, a town identity (Farming / Market / Working / Garden / Family / Crossroads / Thriving), the character's reaction, true board facts, a fragment of the mystery and Elias's postscript.
@@ -77,6 +89,7 @@ src/engine/     pure rules: deck/PRNG, scoring, game state transitions, analysis
 src/storage/    namespaced localStorage (never throws; quota-aware), streak logic, stats, persistence
 src/social/     challenge links (encode/validate), leaderboard extension point
 src/cosmetics/  catalog, achievements, entitlements
+src/meta/       progression: economy, village, leagues/seasons, ranked ladder, rivals, cards, weekly, after-game hook
 src/story/      campaign engine (objectives, identity, facts, session, endings, progress, solver)
 src/story/content/  all story text and goals, as typed data
 src/ui/         DOM screens, SVG art, share-card renderer, themes
@@ -88,7 +101,7 @@ tests/          Vitest: scoring (all buildings, edges/corners, Well ties), PRNG/
                 endings, unlocking, campaign save/load
 ```
 
-Storage keys are `plot.v1.<namespace>`: `save.{daily,replay,free,challenge,campaign}`, `campaign`, `daily.results`, `stats.records`, `streak`, `gallery`, `cosmetics.owned`, `cosmetics.selected`, `achievements`, `settings`. Settings → *Reset all local data* removes them all (with confirmation).
+Storage keys are `plot.v1.<namespace>`: `save.{daily,replay,free,challenge,campaign,ranked,weekly}`, `campaign`, `meta.{wallet,village,cards,ranked,claims}`, `daily.results`, `stats.records`, `streak`, `gallery`, `cosmetics.owned`, `cosmetics.selected`, `achievements`, `settings`. Settings → *Reset all local data* removes them all (with confirmation).
 
 Privacy: no backend, no accounts, no analytics, no tracking, no third-party requests. Everything stays on the device.
 
@@ -102,6 +115,9 @@ Privacy: no backend, no accounts, no analytics, no tracking, no third-party requ
 - **The "missed opportunities" analysis** is a one-step greedy comparison, an estimate rather than true regret, and the UI labels it that way.
 - **Emoji in the text share** render differently per platform. The image card uses the game's own SVG art.
 - **Fonts:** uses the system rounded font where available (SF Pro Rounded on Apple). No web font is bundled, to stay offline-first and light.
+- **Ranked is offline-only.** Rivals are computer players, and results are checked on the device, where local storage can be edited. Real matchmaking and server validation need the online release.
+- **Rival strength is calibrated against bots, not people.** Where human players settle in the leagues is untested.
+- **The village maxes out in about 220 games** at the simulated pace. That's tunable in `src/meta/economy.ts` and `src/meta/village.ts`.
 - **Story on very small phones:** on iPhone SE–sized screens, an in-game line over ~130 characters is clipped to three lines; tapping it opens the full text in the goals panel.
 - **One campaign game in progress at a time.** Starting a different chapter mid-game resets the unfinished one (with a confirmation).
 - Tested in Chromium (desktop + mobile emulation). Not yet tested on real iOS Safari or Firefox devices.
