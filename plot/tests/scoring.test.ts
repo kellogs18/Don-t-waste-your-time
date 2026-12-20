@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scoreGrid, baseScore, placementDelta, neighbours } from '../src/engine/scoring';
-import { V1_CONFIG as C } from '../src/engine/config';
+import { V1_CONFIG as C, CONFIG } from '../src/engine/config';
 import { g } from './helpers';
 
 const at = (r: number, c: number) => r * 5 + c;
@@ -139,5 +139,14 @@ describe('totals', () => {
   });
   it('placementDelta throws on occupied cell', () => {
     expect(() => placementDelta(g('H.... ..... ..... ..... .....'), 0, 'farm', C)).toThrow();
+  });
+});
+
+describe('shipped config (post-balance)', () => {
+  it('differs from v1 only in Farm per-farm value', () => {
+    expect({ ...CONFIG, farm: C.farm }).toEqual(C);
+    expect(CONFIG.farm.perFarm).toBe(2);
+    expect(scoreGrid(g('..... ..... ..... ..... FFFFF')).total).toBe(40);
+    expect(baseScore(g('F.F.. ..... ..... ..... .....'), 0)).toBe(2);
   });
 });

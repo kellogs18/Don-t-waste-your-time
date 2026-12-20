@@ -36,9 +36,10 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'daily-30', name: 'Lights on', description: 'Complete 30 daily challenges.', reward: 'theme-night', check: (c) => c.dailiesCompleted >= 30 },
   { id: 'cities-50', name: 'Map maker', description: 'Finish 50 cities.', reward: 'bg-hills', check: (c) => c.citiesCompleted >= 50 },
   { id: 'challenge-1', name: 'Friendly rivalry', description: 'Finish a friend challenge.', reward: 'bg-sea', check: (c) => c.challengesCompleted >= 1 },
-  { id: 'score-70', name: 'Golden hour', description: 'Score 70 or more in one city.', reward: 'bg-sunset', check: (c) => (c.last?.score ?? -Infinity) >= 70 },
-  { id: 'score-85', name: 'Postcard town', description: 'Score 85 or more in one city.', reward: 'theme-seaside', check: (c) => (c.last?.score ?? -Infinity) >= 85 },
-  { id: 'night-sky', name: 'Stargazer', description: 'Score 95 or more in one city.', reward: 'bg-stars', check: (c) => (c.last?.score ?? -Infinity) >= 95 },
+  // Score thresholds sit near the greedy benchmark's 15th / 80th / 97th percentiles (BALANCE.md).
+  { id: 'score-90', name: 'Golden hour', description: 'Score 90 or more in one city.', reward: 'bg-sunset', check: (c) => (c.last?.score ?? -Infinity) >= 90 },
+  { id: 'score-110', name: 'Postcard town', description: 'Score 110 or more in one city.', reward: 'theme-seaside', check: (c) => (c.last?.score ?? -Infinity) >= 110 },
+  { id: 'score-125', name: 'Stargazer', description: 'Score 125 or more in one city.', reward: 'bg-stars', check: (c) => (c.last?.score ?? -Infinity) >= 125 },
   {
     id: 'farm-row', name: 'Amber waves', description: 'Fill a whole row with Farms.', reward: 'skin-farm-windmill',
     check: (c) => { const g = lastGrid(c); return !!g && [0, 1, 2, 3, 4].some((r) => g.slice(r * 5, r * 5 + 5).every((t) => t === 'farm')); },

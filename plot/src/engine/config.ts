@@ -22,8 +22,11 @@ export const V1_CONFIG: ScoringConfig = {
   deck: { house: 6, farm: 5, park: 5, factory: 4, market: 4, well: 3 },
 };
 
-/** Shipped values (post balance pass). */
-export const CONFIG: ScoringConfig = V1_CONFIG;
+/**
+ * Shipped values (post balance pass). The only change from v1 is Farm 1 → 2
+ * per other Farm in the row; see BALANCE.md for the measurements behind it.
+ */
+export const CONFIG: ScoringConfig = { ...V1_CONFIG, farm: { perFarm: 2 } };
 
 export const DECK_SIZE = 27;
 export const HAND_SIZE = 3;

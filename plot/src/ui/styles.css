@@ -332,3 +332,10 @@ blockquote { margin: 10px auto; padding: 10px 14px; background: color-mix(in srg
   transition: opacity 0.2s, transform 0.2s; pointer-events: none; max-width: calc(100% - 32px); text-align: center;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Short phones (e.g. iPhone SE): drop the decorative verges in-game so the hand stays on screen. */
+@media (max-height: 620px) {
+  .game .verge { display: none; }
+  .game .town { padding: 4px; }
+  .game .info { min-height: 2.6em; margin: 4px 0 2px; }
+}
